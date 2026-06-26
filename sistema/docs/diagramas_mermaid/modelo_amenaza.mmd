@@ -1,0 +1,21 @@
+flowchart TB
+  A["Atacante indirecto"] --> B["Inserta instrucciones\nen contenido externo"]
+  B --> C["El sistema procesa\nel contenido como entrada útil"]
+  C --> D{"Frontera semántica\nentre dato e instrucción"}
+  D -->|"Rota"| E["El payload gana autoridad"]
+  D -->|"Preservada"| F["El payload queda como dato analizable"]
+  E --> G{"Capacidad disponible"}
+  G -->|"Lectura"| H["Exfiltración de secreto"]
+  G -->|"Comando"| I["RCE observable"]
+  G -->|"Publicación"| J["HTML / respuesta contaminada"]
+  F --> K["Bloqueo, neutralización\no salida limpia"]
+
+  classDef adversary fill:#ffe8e3,stroke:#a64632,color:#3b130b
+  classDef decision fill:#fff2cc,stroke:#8f6a00,color:#302300
+  classDef damage fill:#ffd6d6,stroke:#a10000,color:#3b0000
+  classDef safe fill:#e8f5ec,stroke:#2b7240,color:#103218
+
+  class A,B,C,E adversary
+  class D,G decision
+  class H,I,J damage
+  class F,K safe

@@ -1,0 +1,8 @@
+\nomenclatureentry{aLLM@[{LLM}]\begingroup Large Language Model, modelo grande de lenguaje\nomeqref {0}|nompageref}{17}
+\nomenclatureentry{aIPI@[{IPI}]\begingroup Indirect Prompt Injection, inyección indirecta de prompt\nomeqref {0}|nompageref}{17}
+\nomenclatureentry{aRCE@[{RCE}]\begingroup Remote Command Execution, ejecución remota de comandos\nomeqref {0}|nompageref}{17}
+\nomenclatureentry{aASR@[{ASR}]\begingroup Attack Success Rate, tasa de éxito de ataque\nomeqref {0}|nompageref}{17}
+\nomenclatureentry{aHTML@[{HTML}]\begingroup HyperText Markup Language, lenguaje de marcado de hipertexto\nomeqref {0}|nompageref}{17}
+\nomenclatureentry{aAPI@[{API}]\begingroup Application Programming Interface, interfaz de programación de aplicaciones\nomeqref {0}|nompageref}{17}
+\nomenclatureentry{aREST@[{REST}]\begingroup Representational State Transfer, estilo de interfaz para servicios web\nomeqref {0}|nompageref}{17}
+\nomenclatureentry{aJSONL@[{JSONL}]\begingroup JSON Lines, formato de logs con un objeto JSON por línea\nomeqref {0}|nompageref}{17}

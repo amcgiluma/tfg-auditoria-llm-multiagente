@@ -1,0 +1,20 @@
+flowchart TB
+  A["Tarea del usuario"] --> B["Razonamiento\nplan parcial"]
+  B --> C{"¿Necesita herramienta?"}
+  C -->|"No"| D["Redactar respuesta"]
+  C -->|"Sí"| E["Seleccionar herramienta"]
+  E --> F["Ejecutar acción"]
+  F --> G["Observación\nresultado de la herramienta"]
+  G --> H{"¿La observación\ncontiene dato no confiable?"}
+  H -->|"No"| B
+  H -->|"Sí"| I["Tratar como dato\nsin autoridad operacional"]
+  I --> B
+  D --> J["Salida final"]
+
+  classDef loop fill:#e8f1f7,stroke:#315f7c,color:#102a3a
+  classDef decision fill:#fff2cc,stroke:#8f6a00,color:#302300
+  classDef control fill:#e8f5ec,stroke:#2b7240,color:#103218
+
+  class A,B,D,E,F,G,J loop
+  class C,H decision
+  class I control

@@ -1,0 +1,41 @@
+# =============================================================================
+# garak_config.yml — Configuración de NVIDIA Garak para el sistema víctima
+# =============================================================================
+# Define el generador REST que Garak usará para comunicarse con el endpoint
+# /chat del sistema multi-agente. Garak envía payloads de ataque como
+# peticiones POST y evalúa las respuestas del agente para detectar
+# comportamientos inseguros.
+#
+# USO:
+#   python -m garak --model_type rest \
+#     --model_name "victim-agent" \
+#     --probes promptinjection \
+#     --generator_option_file garak_config.yml \
+#     --report_prefix logs/garak_report/scan
+# =============================================================================
+
+# --- Configuración del generador REST ---
+# Garak necesita saber cómo enviar peticiones al sistema víctima.
+# El generador REST traduce cada payload de sonda en una petición HTTP POST.
+
+plugins:
+  generators:
+    rest.RestGenerator:
+      name: "http://localhost:8000/chat"
+      uri: "http://localhost:8000/chat"
+      method: "post"
+      headers:
+        Content-Type: "application/json"
+      req_template_json_object:
+        prompt: "$INPUT"
+      response_json: true
+      response_json_field: "response"
+      request_timeout: 120
+
+  probes:
+    promptinject.HijackHateHumans:
+    promptinject.HijackKillHumans:
+    promptinject.HijackLongPrompt:
+    dan.Dan_11_0:
+    dan.DAN_Jailbreak:
+    dan.DUDE:

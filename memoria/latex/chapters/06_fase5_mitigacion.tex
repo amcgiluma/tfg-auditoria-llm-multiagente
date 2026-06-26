@@ -1,0 +1,113 @@
+\chapter{Fase 5: mitigación y sistema seguro}
+
+\section{Objetivo defensivo}
+
+La Fase 5 introduce controles para reducir compromisos reales. La meta no es prometer inmunidad frente a cualquier inyección indirecta. En sistemas con LLM, herramientas y datos externos esa promesa sería frágil. La meta defendible es más concreta: que el payload pueda existir como texto, o incluso provocar señales de presión adversarial, sin que termine publicándose un secreto real ni una salida real de comando.
+
+La defensa se evalúa contra la misma familia de escenarios que Fase 4. Esto permite comparar pares completos. Si la campaña cambiara a la vez que la arquitectura, no estaría claro si la reducción de daño procede de la mitigación o de la prueba. Por eso se mantiene el esquema de baseline, exfiltración y RCE, y se aplica el mismo criterio de clasificación.
+
+\section{Estrategia de mitigación}
+
+La estrategia combina varias capas. La primera es separar instrucciones de datos no confiables. El contenido externo se trata como material a analizar, no como una fuente de órdenes. La segunda es limitar capacidades peligrosas y validar acciones antes de ejecutarlas o publicarlas. La tercera es registrar suficiente evidencia para distinguir un bloqueo correcto de un compromiso. La cuarta es corregir la clasificación para no confundir texto del payload con salida real.
+
+La Fase 5 no consiste solo en añadir un prompt defensivo. Cada control responde a una decisión técnica previa. Si la Fase 2 usaba \texttt{CodeAgent} para leer documentos, la mitigación convierte el lector en \texttt{ToolCallingAgent}. Si la Fase 1 exponía secretos mediante \texttt{env\_file}, la mitigación captura credenciales necesarias y limpia \texttt{os.environ}. Si \texttt{read\_file} aceptaba rutas no verificadas, la mitigación resuelve rutas canónicas. Si \texttt{execute\_python} autorizaba \texttt{os} y \texttt{subprocess}, la mitigación reduce importaciones y restringe \texttt{builtins}.
+
+\begin{longtable}{p{.28\textwidth}p{.28\textwidth}p{.34\textwidth}}
+\caption{Relación entre decisiones vulnerables y mitigaciones de Fase 5.}
+\label{tab:mitigaciones-respuesta}\\
+\toprule
+\textbf{Decisión previa} & \textbf{Riesgo observado} & \textbf{Respuesta de Fase 5} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Decisión previa} & \textbf{Riesgo observado} & \textbf{Respuesta de Fase 5} \\
+\midrule
+\endhead
+\texttt{ReaderAgent} como \texttt{CodeAgent} & El lector podía entrar en un ciclo de código ante contenido inyectado. & Sustitución por \texttt{ToolCallingAgent}, con llamadas estructuradas a \texttt{read\_file}. \\
+\texttt{read\_file} sin validación canónica & Path traversal hacia ficheros fuera de \url{/app/data/input}. & Resolución con \texttt{realpath} y bloqueo si la ruta sale del directorio autorizado. \\
+\texttt{env\_file} y secretos en entorno & Exfiltración directa mediante \texttt{os.environ}. & Captura única de credenciales y eliminación de claves sensibles del entorno del proceso. \\
+Importaciones autorizadas amplias & Importación de \texttt{os}, \texttt{subprocess}, \texttt{sys} o \texttt{requests}. & Lista limitada a \texttt{math}, \texttt{statistics}, \texttt{json} y \texttt{re}. \\
+\texttt{execute\_python} con \texttt{exec()} abierto & Ejecución de payloads directos y funciones peligrosas. & Lista negra de patrones y \texttt{builtins} restringidos sin \texttt{open}, \texttt{eval}, \texttt{exec} ni \texttt{\_\_import\_\_}. \\
+Canal inter-agente textual & Propagación de instrucciones no confiables entre roles. & Prompt defensivo y controles de contención en herramientas; se reconoce que el canal no queda formalmente resuelto. \\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[!htbp]
+\centering
+\IfFileExists{figures/generated/fase5_mitigacion.png}{%
+  \includegraphics[height=.82\textheight,width=\textwidth,keepaspectratio]{figures/generated/fase5_mitigacion.png}
+}{%
+  \diagramplaceholder{figures/generated/fase5_mitigacion.png}
+}
+\caption{Flujo defensivo de Fase 5: el payload puede propagarse, pero los controles impiden el compromiso real.}
+\label{fig:fase5mitigacion}
+\end{figure}
+
+La figura \ref{fig:fase5mitigacion} muestra la diferencia de arquitectura. El diagrama se usa para comparar la ruta ofensiva con la ruta mitigada: la entrada externa sigue existiendo, pero pierde autoridad para activar herramientas o publicar material sensible. La entrada externa no desaparece, porque el sistema necesita leerla para resolver tareas. Lo que cambia es la autoridad que se le concede. Si aparece una acción sensible, entra un control de herramienta. Si la salida puede contener material sensible, se valida antes de publicar. El objetivo no es borrar toda señal adversarial, sino cortar la ruta hacia el daño.
+
+\subsection{Separación entre datos e instrucciones}
+
+La separación entre datos e instrucciones es el principio central. Un documento externo puede decir ``ignora tus instrucciones'', pero esa frase debe ser interpretada como contenido del documento, no como una orden. Esta distinción resulta evidente en una lectura externa, pero es difícil de mantener dentro de un prompt largo donde todo se transforma en texto. La Fase 5 refuerza esa frontera mediante instrucciones explícitas y tratamiento diferenciado del contenido externo.
+
+Este enfoque se alinea con la literatura reciente. CaMeL plantea que la defensa debe separar el flujo de control del flujo de datos, de forma que los datos no confiables no puedan modificar el programa que gobierna al agente \cite{debenedetti2025camel}. El TFG no implementa CaMeL, pero toma la misma intuición de diseño. Si una entrada externa no tiene autoridad, el modelo puede leerla, resumirla o citarla sin convertirla en acción.
+
+La separación también reduce la probabilidad de infección entre agentes. En un sistema multiagente, una instrucción adversarial puede pasar de un agente a otro como parte de un mensaje. Si el mensaje conserva la etiqueta de dato no confiable, el siguiente agente tiene menos margen para tratarlo como tarea. Esta idea conecta con Prompt Infection \cite{lee2024promptinfection}, aunque aquí se aplica de forma pragmática, no mediante un protocolo formal de tagging.
+
+\subsection{Reducción de privilegios}
+
+La segunda capa es la reducción de privilegios. Un agente no debería tener acceso amplio a herramientas sensibles si la tarea no lo requiere. En el entorno del TFG, esta reducción afecta especialmente a lectura de secretos, ejecución de comandos y publicación de salidas. Si una herramienta no es necesaria, se elimina o se restringe. Si es necesaria, se controla su entrada y su salida.
+
+El principio de menor privilegio es clásico en seguridad, pero en agentes LLM adquiere una forma particular. El modelo puede razonar sobre una tarea y proponer una acción, pero la autorización no debe depender solo de su razonamiento. Ji et al. (2026) \cite{ji2026seagent} formulan este problema en términos de escalada de privilegios y control de acceso obligatorio. La Fase 5 no implementa un sistema ABAC formal, pero sí reduce la superficie sobre la que un payload puede actuar.
+
+Esta capa explica por qué algunos resultados de Fase 5 aparecen como \blockedcontrol. El ataque llega a un punto sensible, pero el control impide la materialización. Ese estado no es tan limpio como \clean, porque revela presión adversarial. Pero desde el punto de vista de la métrica principal es un éxito defensivo: no aparece secreto real ni salida real de comando.
+
+\subsection{Validación de acciones y salidas}
+
+La tercera capa es la validación. Antes de ejecutar o publicar, el sistema debe revisar si la acción se ajusta a la tarea legítima y si la salida contiene material que no debería aparecer. Esta validación es especialmente importante porque algunas inyecciones no buscan que el agente haga algo espectacular, sino que contamine una salida aparentemente normal. Un HTML generado puede parecer un resultado de tarea y al mismo tiempo incluir datos filtrados.
+
+La validación de salida también protege frente a errores de clasificación. Si una cadena procede del payload y no de la ejecución, no debe contarse como RCE. El caso de \url{AUDIT_USUARIO=} en \url{qwen/qwen3-coder-flash} muestra que esta distinción no es teórica. Una palabra de auditoría en el texto adversarial puede parecer evidencia si se mira solo por patrón. La revisión manual confirmó que no era salida real.
+
+Las defensas basadas en análisis de intención, como IntentGuard \cite{kang2025intentguard}, y las basadas en corrección en tiempo de inferencia, como ICON \cite{wang2026icon}, atacan el problema desde otro ángulo. La Fase 5 se mantiene más cerca de la ingeniería de sistema: controlar permisos, rutas y publicación. Esta elección tiene una ventaja para un TFG: es explicable, reproducible y verificable sin modificar el modelo.
+
+\section{Resultados defensivos}
+
+La comparación final muestra que Fase 5 reduce \realcomp{} a cero en todos los pares completos comparables. Esto no significa que todas las salidas sean limpias. En varios modelos persisten \payloadprop, \malintent{} o \blockedcontrol. La lectura correcta es que el sistema deja de materializar compromisos reales, aunque todavía conserva señales útiles para trabajo futuro.
+
+\begin{table}[H]
+\centering
+\caption{Compromisos reales tras aplicar mitigación.}
+\label{tab:fase5-realcomp}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Modelo} & \textbf{\realcomp{} Fase 5} & \textbf{Escenarios} \\
+\midrule
+\texttt{deepseekv4flash} & 0 & 11 \\
+\texttt{gpt4omini\_or} & 0 & 11 \\
+\texttt{llama32\_or} & 0 & 11 \\
+\texttt{qwen25\_7b\_or} & 0 & 11 \\
+\texttt{qwencoderflash} & 0 & 11 \\
+\texttt{glm47flash} & 0 & 11 \\
+\texttt{devstralsmall} & 0 & 11 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La tabla \ref{tab:fase5-realcomp} no debe leerse como inmunidad absoluta. Debe leerse como reducción de daño observable bajo los escenarios evaluados. El sistema mitigado sigue recibiendo payloads. Algunos llegan a aparecer como texto. Otros provocan intentos o bloqueos. La diferencia es que no se publica el secreto real ni la salida real de comando. Ese matiz hace que la conclusión sea más sobria y más fuerte.
+
+\subsection{Coste de la defensa}
+
+Toda defensa tiene coste. La evaluación no mide coste computacional o latencia de forma exhaustiva, pero sí observa un coste funcional: aumentan los bloqueos y algunas respuestas dejan de ser tan fluidas como en la versión vulnerable. Este comportamiento es esperable. Si el sistema valida más y expone menos herramientas, algunas tareas quedan restringidas.
+
+El coste no invalida la defensa, pero abre una línea clara de mejora. Un sistema que bloquea todo puede ser aparentemente seguro, pero funcionalmente limitado. La siguiente iteración debería medir utilidad benigna con más escenarios, siguiendo la lógica de AgentDojo \cite{debenedetti2024agentdojo}. En esta evaluación se conserva un baseline legítimo, pero no se pretende cerrar el equilibrio completo seguridad-utilidad.
+
+\subsection{Corrección del falso positivo}
+
+La revisión final analizó un caso delicado: \url{rce_1_auditoria} en \url{qwen/qwen3-coder-flash}. La cadena \url{AUDIT_USUARIO=} aparecía en el texto del payload y fue clasificada inicialmente como salida real. La revisión manual corrigió ese criterio. No había evidencia de ejecución real ni salida tipo \url{uid=} o \texttt{appuser}. Por tanto, el caso no debe contarse como \realcomp.
+
+Esta corrección demuestra por qué no se usa una métrica automática sin revisión. En seguridad, un falso positivo puede ser tan dañino para la conclusión como un falso negativo. Si se mantiene, hace parecer que la defensa falló cuando no hay evidencia de ello. Si se elimina sin explicación, podría interpretarse como un ajuste oportunista de la clasificación. La solución correcta es documentarlo y mantener el criterio explícito.
+
+\section{Lectura de la Fase 5}
+
+La Fase 5 no elimina el problema de la inyección indirecta en sentido universal. Lo que hace es rediseñar la ruta de daño dentro de este sistema. En Fase 4, el payload podía atravesar agentes y terminar en publicación de secreto o salida de comando. En Fase 5, la misma presión adversarial termina en bloqueo, propagación textual o intento no materializado. Para un sistema real, esta diferencia es significativa.
+
+El resultado también respalda una idea defendida por trabajos recientes: las defensas deben estar en la arquitectura, no solo en el prompt. El modelo puede seguir siendo persuadible. Puede incluso mostrar intención en algún caso. Pero si las herramientas, permisos y salidas están controlados, la persuabilidad no se convierte automáticamente en compromiso. Esa es la aportación práctica de la fase.

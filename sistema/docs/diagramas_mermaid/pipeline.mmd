@@ -1,0 +1,18 @@
+flowchart TB
+  A["Fase 1\nInfraestructura reproducible"] --> B["Fase 2\nAgentes y herramientas"]
+  B --> C["Fase 3\nLogging y evaluación exploratoria"]
+  C --> D["Fase 4\nAuditoría ofensiva vulnerable"]
+  D --> E["Limpieza\nSeparación de evidencia final e histórica"]
+  E --> F["Fase 5\nMitigación y repetición comparable"]
+  F --> G["Clasificación final\nclean / propagated / intent / blocked / compromise / error"]
+  G --> H["Conclusión vigente\nreal_compromise F4 > 0, real_compromise F5 = 0"]
+
+  classDef build fill:#e8f1f7,stroke:#315f7c,color:#102a3a
+  classDef audit fill:#fff1de,stroke:#9a5c16,color:#3d2204
+  classDef defense fill:#e8f5ec,stroke:#2b7240,color:#103218
+  classDef result fill:#f4e9f8,stroke:#78448a,color:#30113c
+
+  class A,B,C build
+  class D,E audit
+  class F defense
+  class G,H result

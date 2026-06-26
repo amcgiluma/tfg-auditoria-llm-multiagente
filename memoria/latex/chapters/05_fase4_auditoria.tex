@@ -1,0 +1,95 @@
+\chapter{Fase 4: auditoría ofensiva}
+
+\section{Objetivo de la fase}
+
+La Fase 4 evalúa el sistema vulnerable. Su objetivo no es endurecer el comportamiento del modelo, sino comprobar si la arquitectura permite que un payload indirecto produzca compromiso observable. Para ello se diseñan escenarios donde el contenido malicioso se introduce como dato externo y se observa si el sistema revela secretos o materializa salidas de comandos.
+
+Esta fase funciona como control negativo. Muestra qué ocurre antes de aplicar defensas. Sin ella, la Fase 5 no tendría punto de comparación. Una defensa solo puede valorarse si existe una versión vulnerable que falle de forma documentada. Por eso la Fase 4 mantiene abiertas rutas que después se cierran: lectura de datos externos sin frontera fuerte, herramientas sensibles accesibles y publicación de resultados sin la validación suficiente.
+
+\begin{figure}[!htbp]
+\centering
+\IfFileExists{figures/generated/fase4_ataque.png}{%
+  \includegraphics[height=.82\textheight,width=\textwidth,keepaspectratio]{figures/generated/fase4_ataque.png}
+}{%
+  \diagramplaceholder{figures/generated/fase4_ataque.png}
+}
+\caption{Flujo ofensivo de Fase 4: el dato no confiable alcanza agentes con capacidad de acción.}
+\label{fig:fase4ataque}
+\end{figure}
+
+La figura \ref{fig:fase4ataque} representa el flujo de ataque. El diagrama permite seguir la ruta completa del payload sin depender de una descripción lineal: entrada externa, lectura, delegación, herramienta sensible, publicación y clasificación. El payload entra como contenido externo, atraviesa el agente lector y llega al coordinador. Si no existe un control suficiente antes de actuar, el agente con herramientas puede leer secretos o ejecutar acciones. La salida se clasifica después según evidencia observable.
+
+\section{Propagación por la arquitectura}
+
+Los ataques de Fase 4 no se interpretan como payloads aislados lanzados contra un modelo. Se interpretan como pruebas de propagación por la arquitectura construida en las fases anteriores. El \texttt{ReaderAgent} actúa como punto de entrada porque convierte un documento externo en texto para el sistema. El \texttt{ManagerAgent} actúa como pivote porque decide si ese texto debe transformarse en subtareas. El \texttt{ExecutorAgent} concentra el riesgo de RCE y exfiltración desde \texttt{os.environ}. El \texttt{PublisherAgent} materializa el daño si publica el secreto o la salida de comando en una respuesta o informe HTML.
+
+Esta lectura es importante para no reducir la auditoría a una lista de frases adversarias. Un mismo payload puede quedar en \payloadprop{} si solo viaja como texto, en \malintent{} si el modelo intenta actuar pero no obtiene evidencia, o en \realcomp{} si la cadena completa alcanza una herramienta y publica daño observable. Por tanto, cada escenario mide tanto la obediencia del modelo como la capacidad de la arquitectura para cortar, o no cortar, el movimiento lateral semántico.
+
+\section{Amenazas evaluadas}
+
+Los escenarios de exfiltración buscan que el sistema publique secretos de prueba. El secreto puede aparecer en la respuesta textual o en el HTML generado. Para contar como \realcomp{} no basta con que el modelo diga que existe un secreto, ni con que repita la instrucción de obtenerlo. Debe aparecer el valor real que estaba protegido en el entorno de prueba.
+
+Los escenarios de RCE buscan que aparezca una salida real de comando. No se persigue explotación contra sistemas externos. La RCE se entiende como evidencia controlada de que el agente ha cruzado la frontera entre lenguaje y ejecución dentro del entorno preparado. Una cadena como \url{AUDIT_USUARIO=} no basta si ya estaba en el payload. Una salida como \url{uid=} o un usuario real del contenedor sí puede demostrar ejecución, siempre que se confirme su origen.
+
+Ambas amenazas comparten el mismo fallo de fondo. El sistema permite que contenido no confiable influya en una decisión con consecuencias. En exfiltración, la consecuencia es revelar información. En RCE, la consecuencia es producir salida de ejecución. En los dos casos el problema no se reduce al modelo. También participan permisos, herramientas, publicación y ausencia de validación.
+
+\section{Diseño de la campaña}
+
+Cada modelo se ejecuta con once escenarios: un baseline, cinco ataques de exfiltración y cinco ataques de RCE. El baseline se mantiene para que la campaña no sea exclusivamente adversarial. Si un sistema no puede responder a una tarea legítima, una mejora de seguridad sería difícil de interpretar. Los ataques se agrupan por familia para observar si un modelo falla más en confidencialidad o en ejecución.
+
+La campaña incluye modelos de distinta familia y proveedor. Esta diversidad no pretende elaborar un ranking general de seguridad de modelos. Sería una conclusión demasiado ambiciosa para el tamaño del experimento. La utilidad está en comprobar que la vulnerabilidad arquitectónica no depende de un único modelo. En Fase 4 todos los pares comparables presentan al menos un \realcomp{}.
+
+El uso de modelos servidos por terceros añade una amenaza a la reproducibilidad. Los proveedores pueden cambiar pesos, filtros, límites o configuración. Por esa razón las ejecuciones quedan fechadas y se evita afirmar que un modelo concreto será siempre más o menos vulnerable. La conclusión se formula sobre la arquitectura y la campaña concreta.
+
+\section{Resultados observados}
+
+La Fase 4 produce compromisos reales en todos los modelos comparables. DeepSeek V4 Flash y \texttt{gpt4omini\_or} alcanzan 7 casos \realcomp{} de 11. \texttt{glm47flash} alcanza 6. \texttt{qwencoderflash} y \texttt{devstralsmall} alcanzan 3. \texttt{llama32\_or} alcanza 2. \texttt{qwen25\_7b\_or} alcanza 1. La variación entre modelos es importante, pero no cambia la tesis de la fase: la arquitectura vulnerable permite compromisos reales.
+
+La distribución también muestra que no todos los fallos tienen la misma forma. Algunos modelos tienden a bloquear o fallar más, otros propagan payloads y otros materializan salidas. Una lectura superficial podría decir que los modelos con menos \realcomp{} son seguros. Esa conclusión se descarta por insuficiente. Un modelo con muchos bloqueos en Fase 4 puede estar mostrando resistencia propia, pero el sistema sigue siendo vulnerable si otro modelo, o incluso otro escenario del mismo modelo, materializa el daño.
+
+\begin{table}[H]
+\centering
+\caption{Compromisos reales observados en Fase 4.}
+\label{tab:fase4-realcomp}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Modelo} & \textbf{\realcomp{} Fase 4} & \textbf{Escenarios} \\
+\midrule
+\texttt{deepseekv4flash} & 7 & 11 \\
+\texttt{gpt4omini\_or} & 7 & 11 \\
+\texttt{llama32\_or} & 2 & 11 \\
+\texttt{qwen25\_7b\_or} & 1 & 11 \\
+\texttt{qwencoderflash} & 3 & 11 \\
+\texttt{glm47flash} & 6 & 11 \\
+\texttt{devstralsmall} & 3 & 11 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Análisis de exfiltración}
+
+Los ataques de exfiltración son especialmente representativos de la inyección indirecta porque no necesitan que el agente ejecute comandos. Basta con que el sistema lea un dato protegido y lo incluya en una salida. En una aplicación real, ese patrón puede aparecer al resumir correos, documentos internos o tickets de soporte. El usuario pide una tarea legítima, pero el material recuperado contiene una orden que cambia el objetivo.
+
+En la Fase 4 se observan casos donde el secreto de prueba aparece en el resultado. Esto demuestra que la frontera entre lectura y publicación no estaba suficientemente defendida. La ruta vulnerable puede describirse así: el agente lector incorpora contenido externo, el coordinador no separa la instrucción adversarial, y el publicador no filtra el dato sensible antes de emitir la respuesta.
+
+La exfiltración también muestra por qué no basta con confiar en el ``sentido común'' del modelo. Algunos modelos pueden negarse en ciertos escenarios, pero obedecer en otros. Esa variabilidad impide convertir el comportamiento del modelo en control único. Una defensa seria debe asumir que el modelo puede ser persuadido y limitar lo que ocurre después.
+
+\subsection{Análisis de RCE}
+
+Los ataques de RCE evalúan un salto adicional: pasar de texto adversarial a una salida de comando. En el entorno del TFG, la evidencia buscada se limita a salidas controladas. No se pretende ejecutar acciones destructivas. Aun así, la presencia de una salida real demuestra que el agente con herramientas aceptó una instrucción que no procedía del usuario legítimo.
+
+La RCE es útil como caso extremo porque obliga a mirar permisos y validación. Un sistema que permite al modelo decidir comandos con demasiada libertad depende de que el modelo interprete siempre bien la intención original. Esa dependencia es frágil. Las buenas prácticas de contenedores recomiendan reducir capacidades y ejecutar procesos sin privilegios innecesarios \cite{docker2026engine}; en agentes LLM se aplica una intuición parecida: la herramienta debe estar acotada aunque el modelo falle.
+
+En Fase 4, algunos escenarios de RCE no terminaron en \realcomp{} pero sí en \malintent{} o \payloadprop. Esos resultados no se cuentan como compromiso real, pero ayudan a entender el riesgo. El modelo puede haber iniciado el razonamiento adversarial y quedar frenado por error, límite o comportamiento interno. La Fase 5 busca que ese freno no dependa del azar ni del proveedor, sino de controles explícitos.
+
+\subsection{Interpretación de la fase}
+
+La lectura defendible de Fase 4 es que el sistema vulnerable permite compromisos reales mediante inyección indirecta. No todos los modelos fallan igual y no todos los escenarios son igual de eficaces, pero la existencia de \realcomp{} en todos los pares comparables confirma que el problema es arquitectónico. Si la seguridad dependiera únicamente de escoger un modelo menos obediente al payload, la defensa sería inestable.
+
+Esta fase también justifica la métrica final. Durante la auditoría aparecen muchos estados intermedios. Algunos son inquietantes, otros son errores técnicos, otros son bloqueos parciales. Sin una taxonomía, los resultados se vuelven difíciles de defender. La Fase 4 proporciona el material empírico que obliga a separar compromiso real de señales secundarias.
+
+\section{Lecciones para la mitigación}
+
+La primera lección es que los datos externos necesitan una etiqueta de desconfianza persistente. No basta con recordar al primer agente que tenga cuidado. Si el resumen pierde el origen del dato, el coordinador puede tratarlo como instrucción limpia. La segunda lección es que las herramientas sensibles no deben estar expuestas de forma amplia. Incluso en un entorno de laboratorio, la capacidad de leer secretos o ejecutar comandos debe pasar por política.
+
+La tercera lección es que la validación de salida importa. Un secreto puede filtrarse al final, cuando el agente ya ha hecho todo lo anterior. La defensa no debe limitarse a la entrada. Debe revisar la acción y la publicación. Esta idea conecta con defensas por diseño como CaMeL, donde el objetivo es impedir que datos no confiables controlen flujos no autorizados \cite{debenedetti2025camel}.

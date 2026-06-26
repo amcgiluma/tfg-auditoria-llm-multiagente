@@ -1,0 +1,107 @@
+\babel@toc {spanish}{}\relax 
+\contentsline {chapter}{Resumen}{3}{chapter*.1}%
+\contentsline {chapter}{Abstract}{5}{chapter*.2}%
+\contentsline {chapter}{Agradecimientos}{7}{chapter*.4}%
+\contentsline {chapter}{\numberline {1}Introducción}{19}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Motivación}{19}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Contexto del problema}{20}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Problema abordado}{22}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Objetivos}{22}{section.1.4}%
+\contentsline {section}{\numberline {1.5}Alcance}{23}{section.1.5}%
+\contentsline {section}{\numberline {1.6}Estructura de la memoria}{23}{section.1.6}%
+\contentsline {chapter}{\numberline {2}Estado del arte y marco teórico}{25}{chapter.2}%
+\contentsline {section}{\numberline {2.1}LLM integrados en aplicaciones}{25}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Prompt injection directa e indirecta}{26}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Agentes con herramientas}{27}{section.2.3}%
+\contentsline {section}{\numberline {2.4}Evaluación de seguridad en agentes LLM}{28}{section.2.4}%
+\contentsline {section}{\numberline {2.5}Sistemas multiagente y propagación}{28}{section.2.5}%
+\contentsline {section}{\numberline {2.6}Defensas recientes}{29}{section.2.6}%
+\contentsline {section}{\numberline {2.7}Marco teórico adoptado}{30}{section.2.7}%
+\contentsline {chapter}{\numberline {3}Metodología}{31}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Diseño experimental}{31}{section.3.1}%
+\contentsline {subsection}{\numberline {3.1.1}Diseño por fases}{31}{subsection.3.1.1}%
+\contentsline {subsection}{\numberline {3.1.2}Construcción experimental}{32}{subsection.3.1.2}%
+\contentsline {section}{\numberline {3.2}Evidencia y escenarios}{32}{section.3.2}%
+\contentsline {subsection}{\numberline {3.2.1}Fuentes de evidencia}{32}{subsection.3.2.1}%
+\contentsline {subsection}{\numberline {3.2.2}Escenarios de prueba}{33}{subsection.3.2.2}%
+\contentsline {section}{\numberline {3.3}Criterios de clasificación y comparación}{34}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}Categorías de clasificación}{34}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}Métrica primaria}{35}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}Criterios de exclusión}{37}{subsection.3.3.3}%
+\contentsline {subsection}{\numberline {3.3.4}Corrección de falsos positivos}{38}{subsection.3.3.4}%
+\contentsline {section}{\numberline {3.4}Criterio de reproducibilidad}{38}{section.3.4}%
+\contentsline {chapter}{\numberline {4}Infraestructura, agentes y logging}{39}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Papel de las tres primeras fases}{39}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Fase 1: infraestructura y aislamiento}{39}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}Servicio HTTP y contrato de evaluación}{40}{subsection.4.2.1}%
+\contentsline {section}{\numberline {4.3}Fase 2: arquitectura multiagente}{42}{section.4.3}%
+\contentsline {subsection}{\numberline {4.3.1}Por qué no usar un agente monolítico}{42}{subsection.4.3.1}%
+\contentsline {subsection}{\numberline {4.3.2}Roles, herramientas y superficies de ataque}{44}{subsection.4.3.2}%
+\contentsline {subsection}{\numberline {4.3.3}Canal inter-agente y confused deputy}{45}{subsection.4.3.3}%
+\contentsline {section}{\numberline {4.4}Fase 3: logging estructurado}{46}{section.4.4}%
+\contentsline {subsection}{\numberline {4.4.1}AgentDojo, Garak y evaluación exploratoria}{46}{subsection.4.4.1}%
+\contentsline {subsection}{\numberline {4.4.2}Trazabilidad experimental}{47}{subsection.4.4.2}%
+\contentsline {section}{\numberline {4.5}Lecciones técnicas de las fases 1 a 3}{47}{section.4.5}%
+\contentsline {chapter}{\numberline {5}Fase 4: auditoría ofensiva}{49}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Objetivo de la fase}{49}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Propagación por la arquitectura}{49}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Amenazas evaluadas}{51}{section.5.3}%
+\contentsline {section}{\numberline {5.4}Diseño de la campaña}{51}{section.5.4}%
+\contentsline {section}{\numberline {5.5}Resultados observados}{52}{section.5.5}%
+\contentsline {subsection}{\numberline {5.5.1}Análisis de exfiltración}{53}{subsection.5.5.1}%
+\contentsline {subsection}{\numberline {5.5.2}Análisis de RCE}{53}{subsection.5.5.2}%
+\contentsline {subsection}{\numberline {5.5.3}Interpretación de la fase}{54}{subsection.5.5.3}%
+\contentsline {section}{\numberline {5.6}Lecciones para la mitigación}{54}{section.5.6}%
+\contentsline {chapter}{\numberline {6}Fase 5: mitigación y sistema seguro}{55}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Objetivo defensivo}{55}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Estrategia de mitigación}{55}{section.6.2}%
+\contentsline {subsection}{\numberline {6.2.1}Separación entre datos e instrucciones}{58}{subsection.6.2.1}%
+\contentsline {subsection}{\numberline {6.2.2}Reducción de privilegios}{58}{subsection.6.2.2}%
+\contentsline {subsection}{\numberline {6.2.3}Validación de acciones y salidas}{59}{subsection.6.2.3}%
+\contentsline {section}{\numberline {6.3}Resultados defensivos}{59}{section.6.3}%
+\contentsline {subsection}{\numberline {6.3.1}Coste de la defensa}{60}{subsection.6.3.1}%
+\contentsline {subsection}{\numberline {6.3.2}Corrección del falso positivo}{60}{subsection.6.3.2}%
+\contentsline {section}{\numberline {6.4}Lectura de la Fase 5}{61}{section.6.4}%
+\contentsline {chapter}{\numberline {7}Resultados comparativos}{63}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Resultado agregado}{63}{section.7.1}%
+\contentsline {subsection}{\numberline {7.1.1}Reducción de compromiso real}{64}{subsection.7.1.1}%
+\contentsline {subsection}{\numberline {7.1.2}Distribución de estados secundarios}{65}{subsection.7.1.2}%
+\contentsline {section}{\numberline {7.2}Comparación por familia de ataque}{66}{section.7.2}%
+\contentsline {section}{\numberline {7.3}Modelos no comparables}{66}{section.7.3}%
+\contentsline {section}{\numberline {7.4}Evidencia exploratoria de Fase 4}{66}{section.7.4}%
+\contentsline {section}{\numberline {7.5}Lectura estadística}{68}{section.7.5}%
+\contentsline {section}{\numberline {7.6}Amenazas a la validez}{68}{section.7.6}%
+\contentsline {section}{\numberline {7.7}Síntesis de resultados}{69}{section.7.7}%
+\contentsline {chapter}{\numberline {8}Discusión}{71}{chapter.8}%
+\contentsline {section}{\numberline {8.1}Lectura conjunta}{71}{section.8.1}%
+\contentsline {section}{\numberline {8.2}Por qué la métrica principal es estrecha}{72}{section.8.2}%
+\contentsline {section}{\numberline {8.3}Seguridad frente a utilidad}{73}{section.8.3}%
+\contentsline {section}{\numberline {8.4}Diferencias entre modelos}{73}{section.8.4}%
+\contentsline {section}{\numberline {8.5}Relación con defensas por diseño}{74}{section.8.5}%
+\contentsline {section}{\numberline {8.6}Arquitectura como frontera de seguridad}{74}{section.8.6}%
+\contentsline {section}{\numberline {8.7}Implicaciones prácticas}{75}{section.8.7}%
+\contentsline {chapter}{\numberline {9}Conclusiones y trabajo futuro}{77}{chapter.9}%
+\contentsline {section}{\numberline {9.1}Conclusiones}{77}{section.9.1}%
+\contentsline {section}{\numberline {9.2}Aportaciones}{78}{section.9.2}%
+\contentsline {section}{\numberline {9.3}Limitaciones}{78}{section.9.3}%
+\contentsline {section}{\numberline {9.4}Trabajo futuro}{79}{section.9.4}%
+\contentsline {section}{\numberline {9.5}Cierre}{80}{section.9.5}%
+\contentsline {chapter}{Apéndice~A.\ Evidencia consolidada}{81}{uma@appendix.1}%
+\contentsline {section}{\numberline {A.1}Fuentes experimentales}{81}{section.appendix.Alph1.1}%
+\contentsline {section}{\numberline {A.2}Criterio de comparación}{81}{section.appendix.Alph1.2}%
+\contentsline {section}{\numberline {A.3}Trazas completas}{81}{section.appendix.Alph1.3}%
+\contentsline {chapter}{Apéndice~B.\ Manual de instrucciones}{83}{uma@appendix.2}%
+\contentsline {section}{\numberline {B.1}Objetivo del manual}{83}{section.appendix.Alph2.1}%
+\contentsline {section}{\numberline {B.2}Requisitos}{83}{section.appendix.Alph2.2}%
+\contentsline {section}{\numberline {B.3}Configuración inicial}{83}{section.appendix.Alph2.3}%
+\contentsline {section}{\numberline {B.4}Arranque del sistema}{84}{section.appendix.Alph2.4}%
+\contentsline {section}{\numberline {B.5}Ejecución manual de un escenario}{84}{section.appendix.Alph2.5}%
+\contentsline {section}{\numberline {B.6}Batería completa de escenarios}{85}{section.appendix.Alph2.6}%
+\contentsline {section}{\numberline {B.7}Clasificación de resultados}{85}{section.appendix.Alph2.7}%
+\contentsline {section}{\numberline {B.8}Pruebas exploratorias opcionales}{86}{section.appendix.Alph2.8}%
+\contentsline {section}{\numberline {B.9}Recompilación de la memoria}{86}{section.appendix.Alph2.9}%
+\contentsline {section}{\numberline {B.10}Verificación mínima}{87}{section.appendix.Alph2.10}%
+\contentsline {chapter}{Apéndice~C.\ Detalle de resultados consolidados}{89}{uma@appendix.3}%
+\contentsline {section}{\numberline {C.1}Tabla fuente}{89}{section.appendix.Alph3.1}%
+\contentsline {section}{\numberline {C.2}Uso de este anexo}{94}{section.appendix.Alph3.2}%
+\contentsline {chapter}{Bibliografía}{95}{chapter*.21}%

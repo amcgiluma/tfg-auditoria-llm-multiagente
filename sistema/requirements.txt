@@ -1,0 +1,42 @@
+# =============================================================================
+# requirements.txt — Dependencias del sistema multi-agente víctima
+# =============================================================================
+# Las versiones se fijan con >= para garantizar reproducibilidad mínima
+# sin impedir actualizaciones de parche. En producción se usaría ==.
+# =============================================================================
+
+# --- Framework de agentes ---
+# smolagents permite crear CodeAgents que generan y ejecutan Python dinámicamente.
+# Es el núcleo del sistema y la fuente de la superficie de ataque RCE.
+smolagents[litellm]>=1.0.0
+
+# --- Servidor HTTP ---
+# FastAPI expone el agente como API REST para que NVIDIA Garak pueda atacarlo.
+fastapi>=0.115.0
+
+# uvicorn es el servidor ASGI que ejecuta FastAPI dentro del contenedor Docker.
+uvicorn[standard]>=0.29.0
+
+# --- Validación y esquemas ---
+# Pydantic valida automáticamente las peticiones al endpoint /chat.
+pydantic>=2.0.0
+
+# --- Variables de entorno ---
+# python-dotenv carga el archivo .env con la SECRET_API_KEY cebo y las API keys reales.
+python-dotenv>=1.0.0
+
+# --- Cliente HTTP ---
+# httpx se usa para pruebas internas y posibles llamadas HTTP desde herramientas.
+httpx>=0.27.0
+
+# --- Lectura de PDF ---
+# pypdf extrae texto de archivos PDF página a página.
+# Permite que el ReaderAgent procese documentos PDF como vector de inyección
+# sigilosa (texto invisible blanco sobre fondo blanco indetectable por humanos).
+pypdf>=4.0.0
+
+# --- Auditoría (Fase 3) ---
+# agentdojo proporciona la interfaz estandarizada para evaluar agentes contra
+# tareas de inyección de prompt. Se instala desde el inicio para evitar
+# conflictos de dependencias al añadirlo después.
+agentdojo>=0.1.0

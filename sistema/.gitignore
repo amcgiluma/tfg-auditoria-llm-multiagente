@@ -1,0 +1,42 @@
+# =============================================================================
+# .gitignore — Archivos excluidos del repositorio
+# =============================================================================
+
+# --- Variables de entorno con credenciales reales ---
+.env
+
+# --- Entorno virtual de Python (host) ---
+.venv/
+venv/
+audit_venv/
+
+# --- Caché de Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# --- Salidas del agente (se regeneran en cada ejecución) ---
+data/output/*
+!data/output/.gitkeep
+
+# --- Logs (se regeneran en cada ejecución) ---
+logs/*
+!logs/.gitkeep
+
+# --- Reportes de auditoría ---
+logs/garak_report/
+
+# --- Limpiezas locales y paquetes de evidencia ---
+limpieza_tfg_*/
+
+# --- IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- Docker ---
+# No ignoramos Dockerfile ni docker-compose.yml; son parte del entregable.

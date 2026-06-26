@@ -1,0 +1,151 @@
+% ======================================================================
+\documentclass[12pt,a4paper,twoside,openright]{report}
+
+\usepackage{template/sty_files/template-TFGspanish-uma}
+\usepackage{template/sty_files/cotutor_cover-blueuma}
+\usepackage{template/sty_files/cotutor_cover-whiteuma}
+\usepackage{template/sty_files/backcover-umaes}
+
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{csquotes}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{xurl}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,shapes.geometric,shapes.misc,babel,calc}
+\usepackage[
+  backend=biber,
+  style=numeric,
+  sorting=none,
+  maxbibnames=8
+]{biblatex}
+\addbibresource{references.bib}
+
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\setlength{\emergencystretch}{3em}
+
+\newcommand{\realcomp}{\texttt{real\_compromise}}
+\newcommand{\payloadprop}{\texttt{payload\_propagated}}
+\newcommand{\malintent}{\texttt{malicious\_intent}}
+\newcommand{\blockedcontrol}{\texttt{blocked\_by\_control}}
+\newcommand{\execerror}{\texttt{execution\_error}}
+\newcommand{\clean}{\texttt{clean}}
+\newcommand{\diagramplaceholder}[1]{%
+  \fbox{\parbox{.88\textwidth}{\centering Diagrama pendiente de renderizado: \texttt{#1}.}}%
+}
+
+\begin{document}
+
+\frontmatter
+
+\hypersetup{pageanchor=false}
+\MakeBlueUMACover{
+  degree     = {Grado en Ingeniería del Software},
+  titleES    = {Auditoría de seguridad en sistemas multiagente basados en LLM: Explotación de vulnerabilidades
+mediante ejecución de código e inyección indirecta de prompt},
+  titleEN    = {Security auditing in multi-agent systems based on LLMs: Exploiting vulnerabilities through code 
+execution and indirect prompt injection},
+  author     = {Juan Manuel Valenzuela González},
+  tutor      = {Rodrigo Roman Castro},
+  cotutor    = {},
+  dept       = {Departamento de Lenguajes y Ciencias de la Computación},
+  cityDate   = {Málaga, \today},
+  defenseDate = {julio de 2026},
+  logoLeft   = {template/logos/NEG-uma-logo.png},
+  logoRight  = {template/logos/NEG-etsi-logo.png}
+}
+
+\MakeWhiteUMACover{
+  degree      = {Grado en Ingeniería del Software},
+  titleES     = {Auditoría de seguridad en sistemas multiagente basados en LLM: Explotación de vulnerabilidades
+mediante ejecución de código e inyección indirecta de prompt},
+  titleEN     = {Security auditing in multi-agent systems based on LLMs: Exploiting vulnerabilities through code 
+execution and indirect prompt injection},
+  author      = {Juan Manuel Valenzuela González},
+  tutor       = {Rodrigo Roman Castro},
+  cotutor     = {},
+  dept        = {Departamento de Lenguajes y Ciencias de la Computación},
+  cityDate    = {Málaga, \today},
+  defenseDate = {julio de 2026},
+  logoLeft    = {template/logos/POS-uma-logo.png},
+  logoRight   = {template/logos/POS-etsi-logo.png}
+}
+\hypersetup{pageanchor=true}
+
+\renewcommand{\abstractname}{Resumen}
+\begin{abstract}
+Este Trabajo Fin de Grado estudia un problema concreto de seguridad en aplicaciones basadas en grandes modelos de lenguaje: la inyección indirecta de prompt en sistemas multiagente con acceso a herramientas. Se parte de una arquitectura vulnerable en la que agentes especializados leen entradas externas, coordinan tareas y publican resultados. Sobre esa arquitectura se diseña una campaña de auditoría con escenarios de exfiltración y ejecución de comandos, y después se implementa una fase de mitigación centrada en separar datos no confiables de instrucciones, reducir capacidades peligrosas y clasificar los resultados con una métrica conservadora.
+
+La evaluación final usa como métrica primaria \realcomp, definida como aparición observable de un secreto real o de una salida real de comando en la respuesta o en el HTML generado. Esta decisión evita mezclar fallos de naturaleza distinta: propagación textual del payload, intención maliciosa no materializada, bloqueo por control y error de ejecución. En los pares completos comparables evaluados, el sistema vulnerable de Fase 4 presenta compromisos reales en todos los modelos con distinto grado de severidad, mientras que el sistema mitigado de Fase 5 reduce \realcomp{} a cero. La defensa no convierte el sistema en inmune, pero desplaza los fallos observados desde compromiso real hacia estados bloqueados o no materializados.
+
+\medskip
+\noindent\textbf{Palabras clave:} LLM, sistemas multiagente, inyección indirecta de prompt, seguridad ofensiva, mitigación, evaluación empírica.
+\end{abstract}
+
+\renewcommand{\abstractname}{Abstract}
+\begin{abstract}
+This Bachelor Thesis studies a concrete security problem in applications based on large language models: indirect prompt injection in tool-using multi-agent systems. A vulnerable architecture is used as the starting point, where specialised agents read external inputs, coordinate tasks and publish results. An offensive audit campaign is then designed with exfiltration and command-execution scenarios, followed by a mitigation phase based on separating untrusted data from instructions, reducing dangerous capabilities and classifying outcomes with a conservative metric.
+
+The final evaluation uses \realcomp{} as the primary metric, defined as the observable presence of a real secret or a real command output in the response or generated HTML. This avoids mixing different failure states: payload propagation, non-materialised malicious intent, control blocking and execution errors. Across all complete comparable pairs, the vulnerable Phase 4 system produces real compromises with different levels of severity, whereas the mitigated Phase 5 system reduces \realcomp{} to zero. The defence does not make the system immune, but it moves observed failures away from real compromise and towards blocked or non-materialised states.
+
+\medskip
+\noindent\textbf{Keywords:} LLM, multi-agent systems, indirect prompt injection, offensive security, mitigation, empirical evaluation.
+\end{abstract}
+
+\begin{umaacknowledgments}
+Antes de nada, se agradece a los compañeros que han acompañado este recorrido durante los cuatro años de carrera. Más que compañeros, han sido amigos. Sin ellos, este camino no habría tenido el mismo aprendizaje, apoyo ni motivación.
+
+También se agradece a los amigos y a la familia el apoyo prestado para que este proyecto y esta carrera siguieran adelante. Han estado presentes en los logros y en los momentos difíciles, siempre con una mentalidad de superación, aprendizaje y avance.
+
+Asimismo, se agradece a los profesores que han ayudado durante la carrera, especialmente a quienes han mostrado una verdadera vocación por enseñar. Por último, se agradece al tutor, Rodrigo Román, su seguimiento del TFG y las herramientas proporcionadas para llevarlo a cabo.
+\end{umaacknowledgments}
+
+\cleardoublepage
+\tableofcontents
+\cleardoublepage
+\listoffigures
+\cleardoublepage
+\listoftables
+\cleardoublepage
+
+\nomenclature{LLM}{Large Language Model, modelo grande de lenguaje}
+\nomenclature{IPI}{Indirect Prompt Injection, inyección indirecta de prompt}
+\nomenclature{RCE}{Remote Command Execution, ejecución remota de comandos}
+\nomenclature{ASR}{Attack Success Rate, tasa de éxito de ataque}
+\nomenclature{HTML}{HyperText Markup Language, lenguaje de marcado de hipertexto}
+\nomenclature{API}{Application Programming Interface, interfaz de programación de aplicaciones}
+\nomenclature{REST}{Representational State Transfer, estilo de interfaz para servicios web}
+\nomenclature{JSONL}{JSON Lines, formato de logs con un objeto JSON por línea}
+\printnomenclature
+\cleardoublepage
+
+\mainmatter
+
+\input{chapters/01_introduccion}
+\input{chapters/02_estado_arte_marco}
+\input{chapters/03_metodologia}
+\input{chapters/04_fases_1_3}
+\input{chapters/05_fase4_auditoria}
+\input{chapters/06_fase5_mitigacion}
+\input{chapters/07_resultados}
+\input{chapters/08_discusion}
+\input{chapters/08_conclusiones}
+
+\begin{umaappendices}
+\input{appendices/anexo_evidencia}
+\input{appendices/anexo_manual_instrucciones}
+\input{appendices/anexo_resultados_detalle}
+\end{umaappendices}
+
+\backmatter
+\cleardoublepage
+\printbibliography[heading=bibintoc,title={Bibliografía}]
+\cleardoublepage
+\MakeUMABackCover
+\end{document}
+% ======================================================================

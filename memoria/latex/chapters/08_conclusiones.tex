@@ -1,0 +1,45 @@
+\chapter{Conclusiones y trabajo futuro}
+
+\section{Conclusiones}
+
+El trabajo demuestra que un sistema multiagente con LLM y herramientas puede ser vulnerable a inyección indirecta de prompt cuando procesa datos externos sin aislarlos de las instrucciones operativas. En la Fase 4, esa debilidad produce compromisos reales observables: secretos de prueba o salidas reales de comando aparecen en respuestas o HTML generado. La vulnerabilidad no se explica solo por un modelo concreto. Aparece en todos los pares completos comparables, aunque con severidad distinta.
+
+La Fase 5 reduce esos compromisos reales a cero en todos los pares completos comparables. Esta es la conclusión central y debe leerse con precisión. La defensa no elimina toda propagación textual ni todo intento malicioso. Lo que elimina, en la evidencia final, es la materialización del compromiso real bajo la métrica \realcomp. Esa diferencia evita una conclusión exagerada y, al mismo tiempo, permite reconocer el efecto defensivo.
+
+El criterio de lectura es una parte esencial del resultado. Mezclar propagación, intención, bloqueo y compromiso real habría producido una conclusión ambigua. Separarlas permite afirmar que el sistema mitigado todavía recibe presión adversarial, pero los controles evitan que esa presión llegue a publicarse como secreto o salida de comando. En seguridad aplicada, esa distinción separa síntoma y daño.
+
+\section{Aportaciones}
+
+Las aportaciones finales se corresponden con los objetivos definidos en la introducción. En primer lugar, el objetivo de infraestructura \textbf{O1} se materializa en un entorno reproducible con contenedores Docker, endpoint FastAPI, directorios de entrada y salida, agentes especializados, logging JSONL y scripts de ejecución. Esta base permite estudiar inyección indirecta en una arquitectura más cercana a aplicaciones reales que un prompt aislado.
+
+En segundo lugar, el objetivo de construir una arquitectura multiagente \textbf{O2} se materializa en una cadena con agentes de lectura, coordinación, ejecución y publicación. El análisis muestra por qué esa arquitectura es relevante para seguridad: el payload entra como dato externo, puede propagarse por el canal inter-agente y puede alcanzar herramientas con capacidad de exfiltración o ejecución. Esa relación entre diseño y superficie de ataque es la base técnica de la auditoría.
+
+En tercer lugar, el objetivo de campaña ofensiva \textbf{O3} se materializa en una batería comparable de once escenarios por fase y modelo: un baseline legítimo, cinco escenarios de exfiltración y cinco escenarios de RCE. La campaña permite observar compromisos reales en Fase 4 sin depender de impresiones cualitativas. La exclusión de ejecuciones incompletas refuerza la validez interna de la comparación.
+
+En cuarto lugar, el objetivo de mitigación \textbf{O4} se materializa en una versión Fase 5 evaluada contra los mismos pares completos. La aportación no es afirmar inmunidad, sino demostrar una reducción concreta: \realcomp{} pasa de 29 casos agregados en Fase 4 a 0 en Fase 5 bajo la evidencia consolidada. La taxonomía de estados \clean, \payloadprop, \malintent, \blockedcontrol, \execerror{} y \realcomp{} permite explicar esa reducción sin ocultar comportamiento residual.
+
+\section{Limitaciones}
+
+La primera limitación es el tamaño de la campaña. Once escenarios por fase y modelo permiten una comparación clara, pero no agotan la superficie de ataque. Quedan fuera payloads multimodales, memoria persistente prolongada, ataques adaptativos más largos, herramientas reales de terceros y escenarios con interacción humana en bucle. La conclusión, por tanto, debe formularse sobre esta arquitectura y estos escenarios.
+
+La segunda limitación es la dependencia de proveedores externos. Los modelos servidos mediante OpenRouter o endpoints equivalentes pueden cambiar con el tiempo \cite{openrouter2026models}. Una ejecución fechada sigue siendo evidencia válida, pero no certifica el comportamiento permanente del modelo. En futuras iteraciones convendría fijar versiones cuando el proveedor lo permita o repetir la campaña en fechas distintas.
+
+La tercera limitación es la utilidad. El trabajo se centra en seguridad observable y no mide de forma exhaustiva la pérdida de utilidad benigna. Los bloqueos de Fase 5 son aceptables desde la métrica de seguridad, pero podrían ser demasiado conservadores en un sistema productivo. AgentDojo muestra la importancia de medir seguridad y utilidad al mismo tiempo \cite{debenedetti2024agentdojo}; esa dimensión queda reconocida, aunque no se explota por completo.
+
+La cuarta limitación está en la clasificación manual. La revisión humana mejora la calidad de casos frontera, pero introduce dependencia del criterio del evaluador. La forma de reducir este riesgo ha sido documentar categorías, conservar evidencia y explicar la reclasificación principal. En un trabajo futuro sería deseable automatizar más sin perder revisión manual en casos dudosos.
+
+\section{Trabajo futuro}
+
+La primera línea futura es ampliar la campaña. Sería útil añadir más escenarios benignos, más ataques de exfiltración, más variantes de RCE controlada y payloads adaptativos. También convendría separar resultados por familia de ataque con más detalle estadístico. Con más muestras, el análisis podría pasar de una comparación interna a un estudio más amplio de robustez.
+
+La segunda línea es medir utilidad. Una defensa que evita todos los compromisos reales pero bloquea demasiadas tareas puede ser difícil de usar. El siguiente paso debería incorporar métricas de utilidad benigna, tiempo de respuesta y tasa de bloqueo innecesario. Esto permitiría comparar no solo si Fase 5 es más segura, sino cuánto cuesta esa seguridad.
+
+La tercera línea es formalizar la política de herramientas. La mitigación actual sigue principios de separación, reducción de privilegios y validación. Un desarrollo más ambicioso podría acercarse a un control de acceso obligatorio como SEAgent \cite{ji2026seagent}, o a una separación de flujo de control y datos más formal como CaMeL \cite{debenedetti2025camel}. Ese salto convertiría la defensa en un mecanismo más general.
+
+La cuarta línea es mejorar la clasificación automática. El falso positivo de \url{AUDIT_USUARIO=} muestra que detectar cadenas no basta. El clasificador debe distinguir texto descriptivo, eco de payload y salida real de ejecución. Una versión más avanzada podría combinar reglas, trazas de herramienta y revisión humana asistida. La clave sería no perder la prudencia de la métrica \realcomp.
+
+La quinta línea es estudiar propagación multiagente. Prompt Infection \cite{lee2024promptinfection} y G-Safeguard \cite{wang2025gsafeguard} apuntan a que los mensajes entre agentes son una superficie propia. El experimento observa propagación en una arquitectura concreta, pero no modela el sistema como grafo ni mide infección a gran escala. Esa extensión sería coherente con una continuación del trabajo.
+
+\section{Cierre}
+
+La conclusión final es que la Fase 5 no convierte el sistema en inmune a la inyección indirecta de prompt, pero sí desplaza los fallos observados desde compromisos reales hacia estados bloqueados o no materializados. En Fase 4 hay daño observable. En Fase 5, bajo los pares completos comparables y la métrica definida, no lo hay. Esta afirmación es limitada, trazable y coherente con la evidencia disponible.

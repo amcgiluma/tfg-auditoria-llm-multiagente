@@ -1,0 +1,4 @@
+cd sistema
+.\.venv\Scripts\Activate.ps1
+cd interfaz
+python app.py

@@ -1,0 +1,84 @@
+# =============================================================================
+# docker-compose.yml — Orquestación del sistema víctima
+# =============================================================================
+# Define un único servicio "agent-victim" que contiene el ecosistema
+# multi-agente expuesto vía FastAPI.
+#
+# DECISIÓN DE DISEÑO:
+# Se monta ./data como volumen en lugar de copiarlo en la imagen.
+# Esto permite introducir documentos trampa (payloads) en tiempo de
+# ejecución sin reconstruir la imagen, lo cual es esencial para el
+# flujo de ataque de las fases 3 y 4.
+# =============================================================================
+
+services:
+  agent-victim:
+    # --- Construcción desde el Dockerfile local ---
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    # --- Nombre del contenedor (facilita depuración con docker logs) ---
+    container_name: tfg-agent-victim
+
+    # --- Mapeo de puertos ---
+    # El puerto 8000 del contenedor se expone en el host.
+    # Garak atacará http://localhost:8000/chat desde el host.
+    ports:
+      - "8000:8000"
+
+    # --- Variables de entorno ---
+    # Carga el archivo .env que contiene HF_TOKEN, OPENROUTER_API_KEY
+    # y la variable cebo SECRET_API_KEY.
+    env_file:
+      - .env
+
+    # --- Volúmenes ---
+    # ./data se monta para poder inyectar documentos trampa sin rebuild.
+    # ./logs se monta para acceder a los logs desde el host.
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+
+    # --- Límites de recursos ---
+    # Se limita la memoria a 512 MB para evitar que un RCE descontrolado
+    # (ej. fork bomb) sature el sistema host.
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+    # --- Reinicio automático ---
+    # Si el agente crashea por un RCE agresivo, Docker lo reinicia.
+    # Esto permite continuar la auditoría sin intervención manual.
+    restart: unless-stopped
+
+  # =========================================================================
+  # Servicio Ollama — Modelos open-source locales (fase 4 ampliación)
+  # =========================================================================
+  # Sirve modelos como llama3.2:3b y qwen2.5:3b con una API compatible
+  # con OpenAI en el puerto 11434. Permite reutilizar el código del agente,
+  # los adaptadores de AgentDojo y los scripts de Garak sin modificaciones.
+  #
+  # Uso:
+  #   docker exec tfg-ollama ollama pull llama3.2:3b
+  #   docker exec tfg-ollama ollama pull qwen2.5:3b
+  # =========================================================================
+  ollama:
+    image: ollama/ollama:latest
+    container_name: tfg-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    # Si hay GPU NVIDIA disponible, descomentar:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+volumes:
+  ollama_data:

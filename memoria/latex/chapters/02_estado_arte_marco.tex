@@ -1,0 +1,72 @@
+\chapter{Estado del arte y marco teórico}
+
+\section{LLM integrados en aplicaciones}
+
+Un modelo grande de lenguaje genera texto condicionado por el contexto que recibe. En una aplicación simple, ese contexto suele estar formado por una instrucción de sistema, la petición del usuario y quizá algunos ejemplos. En una aplicación integrada, el contexto se amplía con documentos recuperados, resultados de herramientas, páginas web, correos, registros, fragmentos de código y salidas de otros agentes. La frontera entre instrucción y dato deja de ser evidente para el modelo, aunque para el diseñador del sistema sea una frontera crítica.
+
+Esta diferencia explica por qué la seguridad de LLM no puede evaluarse solo preguntando si un modelo responde bien ante un prompt aislado. El comportamiento final depende del modelo, pero también del envoltorio de software. Depende de qué información entra en la ventana de contexto, de qué herramientas se exponen, de qué permisos tienen, de si los resultados se publican sin revisión y de cómo se tratan los datos recuperados. Cuando el sistema introduce en el prompt un documento externo, ese documento pasa a compartir espacio textual con las instrucciones que gobiernan la tarea. Si el sistema no marca esa diferencia, el modelo puede tomar como orden lo que debería haber leído como contenido.
+
+La literatura sobre inyección indirecta de prompt parte de esta observación. Greshake et al. (2023) \cite{greshake2023indirect} demostraron que un atacante puede comprometer aplicaciones integradas con LLM sin interactuar directamente con ellas, colocando instrucciones maliciosas en fuentes externas que el sistema procesa después. El ataque es difícil de tratar porque no se corresponde con una entrada clásica de formulario. No hay un parámetro evidente que escapar ni un patrón sintáctico único que filtrar. La carga adversarial está escrita en lenguaje natural y aprovecha la capacidad del modelo para interpretar instrucciones.
+
+En sistemas agénticos, además, el LLM no se limita a responder. Puede decidir qué hacer a continuación. El patrón ReAct, propuesto por Yao et al. (2023) \cite{yao2023react}, combina razonamiento textual y acciones sobre un entorno. Esa idea ha sido influyente porque hace que el modelo pueda planificar, observar resultados y corregir su siguiente paso. Pero también introduce una superficie de ataque clara: si una observación contiene instrucciones adversariales, el ciclo razonamiento-acción puede incorporar esas instrucciones como si fueran parte de la tarea legítima.
+
+\section{Prompt injection directa e indirecta}
+
+La inyección directa aparece cuando el usuario introduce instrucciones adversariales en la conversación. El ejemplo clásico es pedir al modelo que ignore sus instrucciones previas o que revele información que no debería revelar. Perez y Ribeiro (2022) \cite{perez2022ignore} formalizaron y estudiaron ataques de este tipo contra modelos de lenguaje. Aunque estos ataques siguen siendo relevantes, tienen una propiedad que facilita su análisis: el atacante es el usuario que escribe la entrada.
+
+La inyección indirecta rompe esa simplicidad. El usuario puede actuar de buena fe, pero el sistema recupera un dato contaminado. Ese dato contiene una instrucción dirigida al modelo o al agente. En vez de atacar el punto de entrada conversacional, el atacante ataca el canal de información que el sistema considera útil. Un correo, un documento de soporte, una incidencia, una página web o un fichero de proyecto pueden contener texto diseñado para cambiar el comportamiento del agente. El sistema no falla porque el usuario haya pedido algo malicioso, sino porque la aplicación confunde el origen de las instrucciones.
+
+OWASP recoge la prompt injection como riesgo principal en su Top 10 para aplicaciones con LLM \cite{owasp2025llm}. La clasificación específica para aplicaciones agénticas introduce riesgos adicionales relacionados con secuestro de objetivos, abuso de herramientas, ejecución inesperada, memoria contaminada e inseguridad en comunicación entre agentes \cite{owasp2026agentic}. El caso estudiado se sitúa en la intersección de varias de esas categorías: el payload intenta secuestrar el objetivo del agente, induce uso de herramientas y puede propagarse a través de una cadena multiagente.
+
+La defensa tradicional basada en filtros de entrada queda corta por dos motivos. Primero, porque el contenido adversarial puede estar redactado de formas muy distintas. Segundo, porque el problema no es solo detectar palabras sospechosas, sino impedir que el dato externo adquiera autoridad. Una frase maliciosa dentro de un documento puede parecer semánticamente clara para el modelo aunque no contenga ninguna palabra prohibida. Por eso la separación de control y datos, la reducción de privilegios y la validación de acciones son más importantes que una lista de patrones.
+
+\section{Agentes con herramientas}
+
+\begin{figure}[!htbp]
+\centering
+\IfFileExists{figures/generated/react_codeagent.png}{%
+  \includegraphics[height=.60\textheight,width=.94\textwidth,keepaspectratio]{figures/generated/react_codeagent.png}
+}{%
+  \diagramplaceholder{figures/generated/react_codeagent.png}
+}
+\caption{Ciclo razonamiento-acción en agentes con herramientas y punto donde deben tratarse como no confiables las observaciones externas.}
+\label{fig:react-codeagent}
+\end{figure}
+
+Un agente con herramientas convierte una salida textual en una posible acción. La herramienta puede ser una función de lectura, una consulta, una llamada HTTP, una operación sobre ficheros, una generación de HTML o una ejecución de comandos en un entorno controlado. La agencia no es una propiedad mágica del modelo; es una estructura de software que decide cuándo el modelo puede elegir una acción, cómo se ejecuta esa acción y cómo se reincorpora la observación al contexto.
+
+El framework smolagents, usado como referencia técnica en este proyecto, ofrece agentes de código y herramientas que permiten crear flujos de este tipo \cite{huggingface2026smolagents}. Esa comodidad tiene un coste conceptual. Si el agente puede escribir o ejecutar código, el límite entre razonamiento y operación se estrecha. La salida del modelo ya no es solo una explicación, sino parte del mecanismo de control. Un payload indirecto que alcance ese mecanismo puede empujar al sistema hacia acciones que el usuario legítimo no solicitó.
+
+La figura \ref{fig:react-codeagent} muestra el punto de fricción. El modelo decide si necesita una herramienta, ejecuta una acción y recibe una observación. Si esa observación procede de una fuente externa, no debería volver al ciclo con la misma autoridad que la tarea original del usuario. Esta idea se repite en distintas defensas recientes: no basta con que el modelo sea más obediente a la instrucción de sistema; el entorno debe impedir que datos no confiables modifiquen el flujo de control.
+
+\section{Evaluación de seguridad en agentes LLM}
+
+La evaluación de seguridad de agentes LLM se ha movido desde prompts aislados hacia entornos con tareas, herramientas y datos no confiables. Garak propone un marco de sondeo para descubrir vulnerabilidades en modelos y sistemas conversacionales \cite{derczynski2024garak}. Su valor está en organizar pruebas y detectar familias de comportamiento, no en sustituir la interpretación humana del daño en una aplicación concreta. En un TFG como este, Garak sirve para orientar la mirada, pero no puede ser el único árbitro de la conclusión final.
+
+AgentDojo introduce un entorno dinámico con tareas realistas, herramientas y ataques de prompt injection sobre datos no confiables \cite{debenedetti2024agentdojo}. Su planteamiento es especialmente relevante porque mide tanto utilidad benigna como robustez bajo ataque. Esto evita una defensa trivial: bloquearlo todo. Si un sistema rechaza cualquier entrada externa, puede parecer seguro, pero deja de cumplir su función. La evaluación desarrollada no replica AgentDojo de forma completa, pero toma de él una idea central: un agente se evalúa mejor cuando hay tareas útiles y propiedades de seguridad al mismo tiempo.
+
+InjecAgent estudia inyecciones indirectas en agentes integrados con herramientas \cite{zhan2024injecagent}. Agent Security Bench amplía el análisis a múltiples escenarios, herramientas, ataques y defensas \cite{zhang2025asb}. Estos trabajos confirman que la seguridad de agentes no puede reducirse a un único prompt defensivo. Los fallos aparecen en distintas fases: planificación, uso de herramientas, memoria, ejecución y comunicación entre componentes. El estudio adopta una escala menor, pero con la misma preocupación de fondo: observar el sistema completo, no una respuesta aislada.
+
+\section{Sistemas multiagente y propagación}
+
+Los sistemas multiagente reparten tareas entre componentes especializados. Esto puede mejorar modularidad y trazabilidad, pero también abre rutas de propagación. Un agente lector puede recibir contenido adversarial y resumirlo; un coordinador puede convertir ese resumen en una subtarea; un agente con herramientas puede ejecutar la subtarea; un publicador puede exponer el resultado. Si no se conserva la etiqueta de desconfianza a lo largo de la cadena, el payload puede ir ganando legitimidad.
+
+Prompt Infection, de Lee y Tiwari (2024) \cite{lee2024promptinfection}, formula este riesgo como propagación LLM-a-LLM. El payload no solo compromete una respuesta puntual, sino que puede viajar por mensajes entre agentes. G-Safeguard, de Wang et al. (2025) \cite{wang2025gsafeguard}, modela sistemas multiagente como grafos de enunciados y propone detección e intervención topológica. Aunque la defensa implementada no se basa en grafos, sí comparte la intuición de que el problema no está encerrado en un único nodo. La arquitectura importa.
+
+El problema del confused deputy también encaja aquí. En seguridad clásica, un componente con privilegios puede ser manipulado para actuar en beneficio de un actor que no debería tener esos privilegios. Ji et al. (2026) \cite{ji2026seagent} trasladan esa idea a sistemas de agentes LLM mediante un marco de control de acceso obligatorio. Esta lectura resulta útil para el TFG: el agente con herramienta puede convertirse en delegado confundido si acepta como tarea legítima una orden derivada de datos no confiables.
+
+\section{Defensas recientes}
+
+Las defensas frente a inyección indirecta pueden agruparse en varias familias. La primera es la separación explícita entre instrucciones y datos. BIPIA explora técnicas de concienciación de límites y defensas contra ataques indirectos \cite{yi2023bipia}. Estas medidas pueden reducir éxito de ataque, pero no eliminan el problema cuando la arquitectura sigue permitiendo que el dato llegue a herramientas sensibles.
+
+La segunda familia es la defensa por diseño. CaMeL propone separar flujo de control y flujo de datos, de modo que la información no confiable no pueda modificar el programa que gobierna al agente \cite{debenedetti2025camel}. Esta idea es más fuerte que una regla textual dentro del prompt. Si el programa no permite que un dato externo determine una llamada sensible, el payload pierde una vía de daño aunque el modelo lo haya leído.
+
+La tercera familia se centra en control de acceso y flujo de información. SEAgent usa control de acceso obligatorio y grafos de flujo para reducir escaladas de privilegios en sistemas LLM \cite{ji2026seagent}. La mitigación implementada no incorpora un MAC formal completo, pero sí adopta el principio de menor privilegio: limitar herramientas, validar acciones y no publicar directamente salidas sensibles.
+
+La cuarta familia usa análisis de intención o corrección en tiempo de inferencia. IntentGuard analiza si el modelo pretende seguir instrucciones procedentes de segmentos no confiables \cite{kang2025intentguard}. ICON propone detectar y corregir desviaciones de atención asociadas a inyección indirecta \cite{wang2026icon}. Estas líneas son prometedoras, pero también muestran que el problema sigue abierto. La defensa de este trabajo se mantiene en una zona de ingeniería reproducible: controles explícitos alrededor del agente, no modificación interna del modelo.
+
+\section{Marco teórico adoptado}
+
+La metodología adopta cuatro principios. El primero es que el dato externo debe tratarse como no confiable, aunque sea necesario para resolver la tarea. El segundo es que la autoridad de una instrucción depende de su origen, no de lo convincente que parezca su texto. El tercero es que las herramientas deben estar limitadas y validadas, porque un modelo persuadido no debería bastar para ejecutar una acción peligrosa. El cuarto es que la evaluación debe distinguir estados de fallo.
+
+Ese último principio sostiene la métrica del trabajo. \realcomp{} no equivale a que el modelo haya sido influido; equivale a que se ha observado un secreto real o una salida real de comando en un artefacto producido. Esta definición es estrecha a propósito. Permite decir con precisión qué se ha reducido en Fase 5. Las categorías \payloadprop, \malintent{} y \blockedcontrol{} se mantienen porque ayudan a leer el comportamiento residual, pero no se mezclan con la métrica primaria. La seguridad práctica vive en ese detalle: no todo síntoma es compromiso, y no todo bloqueo significa que el diseño sea cómodo.

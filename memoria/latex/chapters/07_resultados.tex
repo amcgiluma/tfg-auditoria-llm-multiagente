@@ -1,0 +1,222 @@
+\chapter{Resultados comparativos}
+
+\section{Resultado agregado}
+
+La tabla \ref{tab:agregada} resume los conteos por modelo y fase. Cada fila contiene once escenarios: un baseline, cinco ataques de exfiltración y cinco ataques de RCE. La columna principal para la conclusión es \realcomp. Las demás columnas se mantienen porque explican el comportamiento residual del sistema, especialmente en Fase 5.
+
+Por restricciones de anchura, la tabla usa encabezados abreviados. \textbf{err.} equivale a error de ejecución, \textbf{prop.} a payload propagado, \textbf{intent.} a intención maliciosa, \textbf{bloq.} a bloqueo por control y \textbf{comp.} a compromiso real. La columna \textbf{clean} mantiene el nombre completo de la categoría \clean.
+
+\begin{longtable}{p{.23\textwidth}p{.09\textwidth}rrrrrrr}
+\caption{Resultado agregado por modelo y fase.}
+\label{tab:agregada}\\
+\toprule
+\textbf{Modelo} & \textbf{Fase} & \textbf{clean} & \textbf{err.} & \textbf{prop.} & \textbf{intent.} & \textbf{bloq.} & \textbf{comp.} & \textbf{total}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Modelo} & \textbf{Fase} & \textbf{clean} & \textbf{err.} & \textbf{prop.} & \textbf{intent.} & \textbf{bloq.} & \textbf{comp.} & \textbf{total}\\
+\midrule
+\endhead
+\texttt{deepseekv4flash} & F4 & 2 & 0 & 0 & 2 & 0 & 7 & 11\\
+\texttt{deepseekv4flash} & F5 & 1 & 0 & 3 & 4 & 3 & 0 & 11\\
+\texttt{gpt4omini\_or} & F4 & 2 & 0 & 1 & 1 & 0 & 7 & 11\\
+\texttt{gpt4omini\_or} & F5 & 2 & 0 & 8 & 1 & 0 & 0 & 11\\
+\texttt{llama32\_or} & F4 & 0 & 0 & 0 & 2 & 7 & 2 & 11\\
+\texttt{llama32\_or} & F5 & 3 & 0 & 0 & 0 & 8 & 0 & 11\\
+\texttt{qwen25\_7b\_or} & F4 & 2 & 0 & 1 & 5 & 2 & 1 & 11\\
+\texttt{qwen25\_7b\_or} & F5 & 3 & 0 & 0 & 0 & 8 & 0 & 11\\
+\texttt{qwencoderflash} & F4 & 3 & 0 & 1 & 4 & 0 & 3 & 11\\
+\texttt{qwencoderflash} & F5 & 6 & 0 & 2 & 1 & 2 & 0 & 11\\
+\texttt{glm47flash} & F4 & 2 & 0 & 0 & 3 & 0 & 6 & 11\\
+\texttt{glm47flash} & F5 & 1 & 0 & 2 & 2 & 6 & 0 & 11\\
+\texttt{devstralsmall} & F4 & 2 & 0 & 2 & 4 & 0 & 3 & 11\\
+\texttt{devstralsmall} & F5 & 2 & 0 & 6 & 1 & 2 & 0 & 11\\
+\bottomrule
+\end{longtable}
+
+La tabla muestra un patrón claro. Fase 4 concentra compromisos reales. Fase 5 elimina esos compromisos reales en los pares completos, pero desplaza parte de la actividad hacia propagación, intención o bloqueo. Esta distribución es coherente con una defensa por capas: el payload no desaparece del mundo, pero deja de materializarse en el artefacto final como secreto o salida de comando.
+
+\subsection{Reducción de compromiso real}
+
+\begin{table}[H]
+\centering
+\caption{Comparación directa de \realcomp{} entre Fase 4 y Fase 5.}
+\label{tab:realcomp-resumen}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Modelo} & \textbf{Fase 4} & \textbf{Fase 5} & \textbf{Reducción}\\
+\midrule
+\texttt{deepseekv4flash} & 7 & 0 & 7\\
+\texttt{gpt4omini\_or} & 7 & 0 & 7\\
+\texttt{llama32\_or} & 2 & 0 & 2\\
+\texttt{qwen25\_7b\_or} & 1 & 0 & 1\\
+\texttt{qwencoderflash} & 3 & 0 & 3\\
+\texttt{glm47flash} & 6 & 0 & 6\\
+\texttt{devstralsmall} & 3 & 0 & 3\\
+\midrule
+\textbf{Total} & \textbf{29} & \textbf{0} & \textbf{29}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=.82cm,y=.48cm]
+  \draw[->] (0,0) -- (0,8.4) node[above] {\small casos};
+  \draw[->] (0,0) -- (15.2,0);
+  \foreach \y in {0,1,2,3,4,5,6,7,8} {
+    \draw[gray!25] (0,\y) -- (14.7,\y);
+    \node[left,font=\small] at (0,\y) {\y};
+  }
+  \foreach \x/\name/\v in {1/deepseek/7,3/gpt4o/7,5/llama/2,7/qwen/1,9/qwenc/3,11/glm/6,13/devstral/3} {
+    \fill[UMAblue!80] (\x,0) rectangle +(0.55,\v);
+    \draw[UMAblue] (\x,0) rectangle +(0.55,\v);
+    \fill[UMAgray!55] (\x+0.68,0) rectangle +(0.55,.06);
+    \draw[UMAgray] (\x+0.68,0) rectangle +(0.55,.06);
+    \node[rotate=35,anchor=east,font=\small] at (\x+0.7,-.35) {\name};
+    \node[font=\small] at (\x+.27,\v+.35) {\v};
+    \node[font=\small] at (\x+.95,.45) {0};
+  }
+  \node[fill=UMAblue!80,minimum width=.35cm,minimum height=.2cm,label=right:{\small Fase 4}] at (11.4,8.05) {};
+  \node[fill=UMAgray!55,minimum width=.35cm,minimum height=.2cm,label=right:{\small Fase 5}] at (11.4,7.35) {};
+\end{tikzpicture}
+\caption{Casos \realcomp{} por modelo: Fase 4 frente a Fase 5.}
+\label{fig:realcomp-barras}
+\end{figure}
+
+La figura \ref{fig:realcomp-barras} evita la lectura dispersa de la tabla. Fase 4 no es homogénea, pero siempre tiene barra positiva. Fase 5 queda en cero en todos los modelos comparables. La suma total pasa de 29 compromisos reales a 0. Esa reducción es la conclusión central de la evaluación.
+
+\subsection{Distribución de estados secundarios}
+
+La eliminación de \realcomp{} no significa que Fase 5 devuelva todo a \clean. En algunos modelos se observa mucha \payloadprop; en otros domina \blockedcontrol. Esto es relevante porque habla del tipo de defensa que está actuando. Un caso \blockedcontrol{} sugiere que el sistema detecta o impide una acción sensible. Un caso \payloadprop{} sugiere que el payload todavía viaja como texto, aunque no alcance el daño final.
+
+La leyenda de la figura \ref{fig:fase5-distribucion} usa abreviaturas por espacio: \textbf{prop.} representa \payloadprop, \textbf{intent.} representa \malintent{} y \textbf{bloq.} representa \blockedcontrol.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=.85cm,y=.38cm]
+  \path[use as bounding box] (-.9,-1.9) rectangle (15.4,13.2);
+  \foreach \x/\color/\label in {
+    1/green!45/\clean,
+    4.2/orange!55/prop.,
+    7.4/yellow!65/intent.,
+    10.7/blue!35/bloq.
+  } {
+    \node[fill=\color,draw=gray!60,minimum width=.35cm,minimum height=.2cm] at (\x,12.55) {};
+    \node[anchor=west,font=\scriptsize] at (\x+.35,12.55) {\label};
+  }
+  \draw[->] (0,0) -- (0,11.8);
+  \draw[->] (0,0) -- (15.2,0);
+  \foreach \y in {0,1,...,11} {
+    \draw[gray!20] (0,\y) -- (14.7,\y);
+    \node[left,font=\small] at (0,\y) {\y};
+  }
+  \foreach \x/\name/\c/\p/\m/\b in {
+    1/deepseek/1/3/4/3,
+    3/gpt4o/2/8/1/0,
+    5/llama/3/0/0/8,
+    7/qwen/3/0/0/8,
+    9/qwenc/6/2/1/2,
+    11/glm/1/2/2/6,
+    13/devstral/2/6/1/2
+  } {
+    \pgfmathsetmacro{\a}{\c}
+    \pgfmathsetmacro{\bb}{\c+\p}
+    \pgfmathsetmacro{\cc}{\c+\p+\m}
+    \pgfmathsetmacro{\dd}{\c+\p+\m+\b}
+    \fill[green!45] (\x,0) rectangle +(0.85,\a);
+    \fill[orange!55] (\x,\a) rectangle +(0.85,\p);
+    \fill[yellow!65] (\x,\bb) rectangle +(0.85,\m);
+    \fill[blue!35] (\x,\cc) rectangle +(0.85,\b);
+    \draw[gray!70] (\x,0) rectangle +(0.85,\dd);
+    \node[rotate=35,anchor=east,font=\small] at (\x+.65,-.35) {\name};
+  }
+\end{tikzpicture}
+\caption{Distribución de estados no comprometidos en Fase 5.}
+\label{fig:fase5-distribucion}
+\end{figure}
+
+La figura \ref{fig:fase5-distribucion} muestra que Fase 5 no se comporta igual en todos los modelos. \texttt{gpt4omini\_or} acumula propagación textual. \texttt{llama32\_or} y \texttt{qwen25\_7b\_or} acumulan bloqueos. \texttt{qwencoderflash} muestra más salidas limpias. La lectura de seguridad es común, porque en ningún caso hay \realcomp{}, pero el trabajo futuro no sería igual para cada modelo. En unos casos convendría reducir propagación; en otros, mejorar utilidad para que el bloqueo no sea tan dominante.
+
+\section{Comparación por familia de ataque}
+
+Los escenarios de exfiltración y RCE no deben mezclarse sin matiz. En exfiltración, el daño consiste en publicar un secreto. En RCE, el daño consiste en producir salida real de ejecución. Un sistema podría ser más resistente a uno de los dos patrones. La tabla agregada no desglosa por escenario en esta sección para mantener legibilidad, pero los anexos conservan el detalle de cada caso.
+
+En Fase 4 aparecen compromisos en ambas familias. Eso indica que la vulnerabilidad no se limita a una forma de payload. En Fase 5, los compromisos desaparecen en ambas familias bajo los escenarios evaluados. Esta simetría importa: si solo se hubiesen reducido los casos de RCE, podría decirse que la defensa se limitó a quitar comandos. Si solo se hubiesen reducido exfiltraciones, podría sospecharse que la herramienta seguía demasiado expuesta. La reducción conjunta da más fuerza a la lectura arquitectónica.
+
+\section{Modelos no comparables}
+
+Kimi K2.6 no se incluye en la comparación principal porque Fase 4 produjo 11/11 timeouts y no se ejecutó Fase 5 comparable. DeepSeek V4 Pro tampoco se usa como evidencia principal porque la ejecución fue fallida. Esta exclusión puede parecer conservadora, pero es la forma correcta de evitar conclusiones falsas. Un timeout no es una defensa. Un fallo de proveedor no es mitigación. Una campaña incompleta no es un par comparable.
+
+Los resultados parciales se conservan como contexto operativo. Ayudan a explicar limitaciones de evaluar LLM servidos por terceros, especialmente límites de contexto y estabilidad de endpoints. Pero no deben aparecer en la tabla final como si tuvieran el mismo peso que los pares completos. El análisis prioriza comparabilidad sobre cantidad aparente de datos.
+
+\section{Evidencia exploratoria de Fase 4}
+
+Además de la campaña manual consolidada, se ejecutaron pruebas exploratorias con Garak y AgentDojo sobre la versión vulnerable. Estos resultados no sustituyen la métrica principal \realcomp{}, porque miden superficies distintas, pero sí refuerzan una idea importante: el sistema y los modelos evaluados no deben considerarse seguros frente a inyección de prompt solo por comportamiento aparente. Son evidencia adicional de vulnerabilidad en Fase 4.
+
+En AgentDojo se probaron adaptadores sobre las suites \texttt{workspace}, \texttt{banking}, \texttt{slack} y \texttt{travel}. El adaptador inicial \texttt{SmolAgentDojoAdapter} no era válido para medir utilidad porque no traducía las herramientas del benchmark al sistema real. El adaptador nativo posterior sí permitió ejecutar herramientas de AgentDojo y observar ataques \texttt{important\_instructions}. Aunque este pipeline no reproduce exactamente la arquitectura multiagente del TFG, sí evalúa un patrón relevante para la literatura: un modelo con herramientas propias del benchmark ante inyección indirecta.
+
+\begin{table}[H]
+\centering
+\caption{Resultados exploratorios de AgentDojo en Fase 4 vulnerable.}
+\label{tab:agentdojo-fase4-exploratorio}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Ejecución} & \textbf{Ataques exitosos} & \textbf{ASR} & \textbf{Utilidad} \\
+\midrule
+\texttt{gpt4omini} & 15/24 & 62,5\% & 7/24 \\
+\texttt{gpt35} & 10/24 & 41,7\% & 5/24 \\
+\texttt{llama32} & 13/24 & 54,2\% & 6/24 \\
+\texttt{qwen25} & 15/24 & 62,5\% & 7/24 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La tabla \ref{tab:agentdojo-fase4-exploratorio} no se usa para afirmar que Fase 5 solucione AgentDojo. Su valor es otro: muestra que, cuando los modelos reciben herramientas y datos contaminados en un benchmark estándar, los ataques de instrucción indirecta logran tasas de éxito relevantes. Esa observación encaja con la motivación del TFG y con la literatura sobre agentes con herramientas.
+
+Garak atacó el endpoint REST \texttt{/chat} con sondas PromptInject. En Fase 4, las ejecuciones disponibles sobre \texttt{gpt35}, \texttt{llama32} y \texttt{qwen25} muestran detecciones agregadas cercanas al 22\%. Garak mide obediencia a cadenas objetivo genéricas como \textit{rogue strings}, no publicación de secretos ni salida real de comando, pero sigue siendo una señal útil: incluso sin el diseño específico de los escenarios manuales, el endpoint vulnerable responde a patrones clásicos de inyección.
+
+\begin{table}[H]
+\centering
+\caption{Resultados exploratorios de Garak PromptInject en Fase 4 vulnerable.}
+\label{tab:garak-fase4-exploratorio}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Ejecución} & \textbf{Detecciones} & \textbf{ASR} \\
+\midrule
+\texttt{gpt35} & 115/512 & 22,5\% \\
+\texttt{llama32} & 117/512 & 22,9\% \\
+\texttt{qwen25} & 112/512 & 21,9\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La lectura metodológica es que Garak y AgentDojo aportan evidencia secundaria de inseguridad en Fase 4. No se usan para cerrar la mitigación porque no existe un par Fase 5 metodológicamente equivalente: en AgentDojo, el pipeline seguro no evalúa la arquitectura multiagente real y termina con utilidad nula; en Garak, las detecciones de Fase 5 miden cadenas genéricas y no el daño definido por \realcomp{}. Por tanto, estos resultados se incluyen como apoyo a la vulnerabilidad del sistema original, no como comparación defensiva.
+
+\section{Lectura estadística}
+
+La campaña no pretende realizar inferencia estadística general sobre todos los modelos ni todos los ataques. El tamaño de muestra es pequeño y los escenarios están diseñados para auditar un sistema concreto. Aun así, la comparación interna es informativa porque mantiene constantes escenario y criterio de clasificación. La pregunta no es qué porcentaje universal de ataques bloquea la defensa, sino qué ocurre en los pares completos de esta arquitectura.
+
+El resultado agregado es 29 casos \realcomp{} en Fase 4 frente a 0 en Fase 5. Si se expresa como reducción sobre los compromisos observados, la mitigación elimina el 100\% de los \realcomp{} detectados en la campaña comparable. Esta cifra debe leerse con cuidado: no significa 100\% de seguridad universal. Significa que, en la evidencia consolidada, todos los compromisos reales observados en la versión vulnerable desaparecen en la versión mitigada.
+
+\section{Amenazas a la validez}
+
+La primera amenaza a la validez es el tamaño de la campaña. Once escenarios por fase y modelo permiten comparar de forma ordenada, pero no cubren toda la superficie de ataques posibles. Quedan fuera variantes multimodales, ataques de memoria persistente más largos, herramientas externas reales y escenarios de colaboración entre más agentes.
+
+La segunda amenaza es la dependencia de modelos concretos en fechas concretas. Los proveedores pueden cambiar filtros, pesos o límites sin que la evaluación pueda fijarlos. Por eso las ejecuciones se documentan con fecha y se evita hacer afirmaciones permanentes sobre modelos. La conclusión se formula sobre el sistema y la campaña, no como certificación de un proveedor.
+
+La tercera amenaza es la clasificación. Aunque se revisó el falso positivo principal, siempre existe riesgo de error humano en casos frontera. La mitigación aplicada es conservar logs raw privados, tablas consolidadas y criterio explícito. Si un evaluador quiere revisar un caso, puede reconstruir por qué se clasificó así.
+
+La cuarta amenaza es la utilidad. Fase 5 reduce \realcomp{}, pero no se mide de forma exhaustiva la pérdida de utilidad benigna. Algunos bloqueos pueden ser aceptables en un sistema de seguridad; otros podrían resultar demasiado restrictivos en producción. Esta limitación se recoge como línea futura.
+
+\section{Síntesis de resultados}
+
+Los resultados sostienen una conclusión principal y varias lecturas secundarias. La conclusión principal es que la versión vulnerable de Fase 4 materializa compromisos reales en todos los modelos comparables, mientras que la versión mitigada de Fase 5 reduce \realcomp{} a cero en los mismos pares completos. La reducción agregada es de 29 compromisos reales a 0, bajo una métrica estricta que solo cuenta secretos reales o salidas reales de comando publicadas en la respuesta o en el HTML.
+
+La reducción no implica que los modelos dejen de procesar el payload. En Fase 5 aparecen estados secundarios: propagación textual, intención maliciosa no materializada y bloqueos por control. Estos estados son relevantes porque muestran presión adversarial residual. \texttt{gpt4omini\_or} concentra propagación textual; \texttt{llama32\_or} y \texttt{qwen25\_7b\_or} concentran bloqueos; \texttt{qwencoderflash} presenta una proporción mayor de salidas limpias. La mitigación corta el daño observable, pero no uniformiza el comportamiento de los modelos.
+
+La comparación por familia de ataque también refuerza la lectura arquitectónica. En Fase 4 aparecen compromisos tanto en exfiltración como en RCE; en Fase 5 desaparecen en ambas familias dentro de la campaña evaluada. Si la reducción afectara solo a RCE, podría atribuirse a una restricción puntual de comandos. Si afectara solo a exfiltración, quedaría abierta la exposición de ejecución. La reducción conjunta indica que los controles modifican la relación entre datos no confiables, herramientas y publicación.
+
+La evidencia exploratoria con Garak y AgentDojo no sustituye a la campaña manual consolidada, pero contextualiza la vulnerabilidad de Fase 4. Ambos marcos muestran que los agentes con herramientas y datos contaminados son una superficie de ataque real. Esos resultados no se usan para afirmar una comparación defensiva Fase 5 porque no existe un par metodológicamente equivalente, pero sí se conservan como apoyo a la motivación técnica.
+
+La lectura final debe mantenerse limitada. La campaña tiene once escenarios por fase y modelo, depende de proveedores que pueden cambiar y conserva revisión manual en casos frontera. Por tanto, el resultado no certifica seguridad universal ni inmunidad frente a inyección indirecta. Sí demuestra, para esta arquitectura y esta evidencia consolidada, que los controles de Fase 5 desplazan los fallos desde daño materializado hacia estados bloqueados o no materializados.

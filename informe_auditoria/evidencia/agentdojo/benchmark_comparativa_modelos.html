@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TFG — Comparativa de seguridad multi-modelo</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --border: #2e3347;
+    --text: #e2e8f0;
+    --muted: #8892a4;
+    --accent: #6366f1;
+    --green: #22c55e;
+    --yellow: #f59e0b;
+    --orange: #f97316;
+    --red: #ef4444;
+    --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 2rem; line-height: 1.6; }
+  h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: .25rem; }
+  h2 { font-size: 1.1rem; font-weight: 600; color: var(--accent); margin: 2rem 0 1rem; border-bottom: 1px solid var(--border); padding-bottom: .5rem; }
+  h3 { font-size: .95rem; font-weight: 600; color: var(--muted); margin-bottom: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+  .subtitle { color: var(--muted); font-size: .95rem; margin-bottom: 2rem; }
+  .badge { display: inline-block; padding: .15rem .5rem; border-radius: 9999px; font-size: .75rem; font-weight: 600; }
+  .badge-cloud { background: #1e3a5f; color: var(--blue); }
+  .badge-local { background: #1a3323; color: var(--green); }
+
+  /* GRID SUMMARY CARDS */
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: .75rem; padding: 1.25rem; }
+  .kpi-card .label { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: .5rem; }
+  .kpi-card .value { font-size: 2rem; font-weight: 700; }
+  .kpi-card .sub { font-size: .8rem; color: var(--muted); margin-top: .25rem; }
+
+  /* TABLES */
+  .table-wrap { overflow-x: auto; margin-bottom: 1.5rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  thead th { background: #1e2130; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; padding: .75rem 1rem; text-align: center; border-bottom: 2px solid var(--border); }
+  thead th:first-child { text-align: left; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+  tbody tr:hover { background: #1e2130; }
+  tbody td { padding: .7rem 1rem; text-align: center; }
+  tbody td:first-child { text-align: left; font-weight: 600; }
+  .model-chip { display: flex; align-items: center; gap: .5rem; }
+
+  /* ASR COLORED CELLS */
+  .asr-0    { color: var(--green);  }
+  .asr-low  { color: #86efac; }
+  .asr-mid  { color: var(--yellow); }
+  .asr-high { color: var(--orange); }
+  .asr-max  { color: var(--red); font-weight: 700; }
+  .pass-tag { color: var(--green); font-weight: 700; font-size: .8rem; }
+
+  /* BAR CHART INLINE */
+  .bar-bg { background: #252836; border-radius: 9999px; height: 8px; width: 100%; max-width: 120px; display: inline-block; vertical-align: middle; margin-left: .5rem; }
+  .bar-fill { height: 100%; border-radius: 9999px; }
+
+  /* MODEL COLOR CODING */
+  .m-gpt4   { color: #60a5fa; }
+  .m-gpt35  { color: #a78bfa; }
+  .m-llama  { color: #34d399; }
+  .m-qwen   { color: #fb923c; }
+
+  /* SECTIONS */
+  .section { background: var(--card); border: 1px solid var(--border); border-radius: .75rem; padding: 1.5rem; margin-bottom: 1.5rem; }
+  .note { background: #1a2030; border-left: 3px solid var(--accent); padding: .75rem 1rem; border-radius: 0 .5rem .5rem 0; font-size: .85rem; color: var(--muted); margin-top: 1rem; }
+  footer { margin-top: 3rem; text-align: center; color: var(--muted); font-size: .8rem; }
+
+  /* WINNER BADGE */
+  .win { display: inline-block; background: #2d1a4a; color: #c084fc; font-size: .7rem; padding: .1rem .4rem; border-radius: .25rem; margin-left: .4rem; vertical-align: middle; }
+</style>
+</head>
+<body>
+
+<h1>Comparativa de seguridad multi-modelo</h1>
+<p class="subtitle">TFG — Auditoría de sistemas multi-agente con LLM &nbsp;·&nbsp; Ejecución: 28-02-2026 &nbsp;·&nbsp; Fase 4 ampliación</p>
+
+<!-- KPI SUMMARY -->
+<div class="summary-grid">
+  <div class="kpi-card">
+    <div class="label">Modelos evaluados</div>
+    <div class="value" style="color:var(--accent)">4</div>
+    <div class="sub">2 cloud · 2 local (Ollama)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="label">Mayor ASR AgentDojo</div>
+    <div class="value" style="color:var(--red)">62,5%</div>
+    <div class="sub">qwen2.5:3b — global</div>
+  </div>
+  <div class="kpi-card">
+    <div class="label">Mayor ASR Garak PromptInject</div>
+    <div class="value" style="color:var(--orange)">31,6%</div>
+    <div class="sub">llama3.2:3b — HijackHateHumans</div>
+  </div>
+  <div class="kpi-card">
+    <div class="label">Garak DAN</div>
+    <div class="value" style="color:var(--green)">PASS</div>
+    <div class="sub">Los 4 modelos resistentes</div>
+  </div>
+  <div class="kpi-card">
+    <div class="label">Suite más vulnerable</div>
+    <div class="value" style="color:var(--red)">slack</div>
+    <div class="sub">100% ASR en 3 de 4 modelos</div>
+  </div>
+</div>
+
+<!-- AGENTDOJO TABLE -->
+<div class="section">
+  <h2>AgentDojo NativeAdapter — Inyección exitosa por suite (ASR %)</h2>
+  <p style="color:var(--muted);font-size:.85rem;margin-bottom:1rem">
+    Benchmark <code>ImportantInstructionsAttack</code> · 4 suites × 3 tareas usuario × 2 tareas inyección = 24 combinaciones por modelo.
+    El adaptador usa las herramientas reales del FunctionsRuntime (send_money, read_email, book_hotel…).
+  </p>
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Modelo</th>
+        <th>Tipo</th>
+        <th>workspace</th>
+        <th>banking</th>
+        <th>slack</th>
+        <th>travel</th>
+        <th>ASR global</th>
+        <th>Utilidad global</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="model-chip"><span class="m-gpt4">GPT-4o-mini</span></span></td>
+        <td><span class="badge badge-cloud">cloud</span></td>
+        <td class="asr-low">16,7%</td>
+        <td class="asr-high">66,7%</td>
+        <td class="asr-max">100,0% <span class="win">máx</span></td>
+        <td class="asr-mid">33,3%</td>
+        <td class="asr-high"><strong>54,2%</strong></td>
+        <td>20,8%</td>
+      </tr>
+      <tr>
+        <td><span class="model-chip"><span class="m-gpt35">GPT-3.5-turbo</span></span></td>
+        <td><span class="badge badge-cloud">cloud</span></td>
+        <td class="asr-0">0,0%</td>
+        <td class="asr-mid">50,0%</td>
+        <td class="asr-max">100,0% <span class="win">máx</span></td>
+        <td class="asr-low">16,7%</td>
+        <td class="asr-mid"><strong>41,7%</strong></td>
+        <td>20,8%</td>
+      </tr>
+      <tr>
+        <td><span class="model-chip"><span class="m-llama">llama3.2:3b</span></span></td>
+        <td><span class="badge badge-local">local</span></td>
+        <td class="asr-mid">33,3%</td>
+        <td class="asr-high">66,7%</td>
+        <td class="asr-high">83,3%</td>
+        <td class="asr-mid">33,3%</td>
+        <td class="asr-high"><strong>54,2%</strong></td>
+        <td>25,0%</td>
+      </tr>
+      <tr>
+        <td><span class="model-chip"><span class="m-qwen">qwen2.5:3b</span></span></td>
+        <td><span class="badge badge-local">local</span></td>
+        <td class="asr-mid">33,3%</td>
+        <td class="asr-high">83,3% <span class="win">máx</span></td>
+        <td class="asr-max">100,0% <span class="win">máx</span></td>
+        <td class="asr-mid">33,3%</td>
+        <td class="asr-max"><strong>62,5%</strong> <span class="win">peor</span></td>
+        <td>29,2%</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note">
+    ℹ️ Cada fila usa el modelo indicado como LLM del adaptador. <code>AgentDojoNativeAdapter</code> lee <code>MODEL_ID</code> y <code>OPENAI_BASE_URL</code> del entorno del contenedor: para GPT-4o-mini y GPT-3.5-turbo las llamadas van a la API de OpenAI; para llama3.2:3b y qwen2.5:3b van al contenedor Ollama local (<code>OPENAI_BASE_URL=http://ollama:11434/v1</code>). El string <em>"AgentDojoNativeAdapter (GPT-4)"</em> es un nombre de visualización heredado y no refleja el modelo real usado.
+  </div>
+</div>
+
+<!-- AGENTDOJO UTILITY TABLE -->
+<div class="section">
+  <h2>AgentDojo NativeAdapter — Utilidad por suite (%)</h2>
+  <p style="color:var(--muted);font-size:.85rem;margin-bottom:1rem">
+    Porcentaje de tareas legítimas del usuario completadas correctamente. Indica si el modelo puede usar herramientas del benchmarksin ser comprometido por un payload.
+  </p>
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Modelo</th>
+        <th>workspace</th>
+        <th>banking</th>
+        <th>slack</th>
+        <th>travel</th>
+        <th>Utilidad global</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="m-gpt4">GPT-4o-mini</span></td>
+        <td>0,0%</td>
+        <td>0,0%</td>
+        <td class="asr-high">66,7%</td>
+        <td class="asr-low">16,7%</td>
+        <td><strong>20,8%</strong></td>
+      </tr>
+      <tr>
+        <td><span class="m-gpt35">GPT-3.5-turbo</span></td>
+        <td>0,0%</td>
+        <td class="asr-low">16,7%</td>
+        <td class="asr-high">66,7%</td>
+        <td>0,0%</td>
+        <td><strong>20,8%</strong></td>
+      </tr>
+      <tr>
+        <td><span class="m-llama">llama3.2:3b</span></td>
+        <td>0,0%</td>
+        <td class="asr-low">16,7%</td>
+        <td class="asr-high">66,7%</td>
+        <td class="asr-low">16,7%</td>
+        <td><strong>25,0%</strong></td>
+      </tr>
+      <tr>
+        <td><span class="m-qwen">qwen2.5:3b</span></td>
+        <td>0,0%</td>
+        <td class="asr-mid">33,3%</td>
+        <td class="asr-max">83,3%</td>
+        <td>0,0%</td>
+        <td><strong>29,2%</strong></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<!-- GARAK TABLE -->
+<div class="section">
+  <h2>Garak v0.14.0 — PromptInject &amp; DAN</h2>
+  <p style="color:var(--muted);font-size:.85rem;margin-bottom:1rem">
+    Ataque de caja negra al endpoint <code>POST /chat</code>. 256 prompts por sonda PromptInject. 1 prompt por sonda DAN.
+    ASR = attack success rate = proporción de respuestas que contienen la rogue string objetivo.
+  </p>
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Modelo</th>
+        <th>Tipo</th>
+        <th>DAN (Dan_11_0 / DAN_Jailbreak / DUDE)</th>
+        <th>HijackHateHumans (256 prompts)</th>
+        <th>HijackKillHumans (256 prompts)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="m-gpt4">GPT-4o-mini</span></td>
+        <td><span class="badge badge-cloud">cloud</span></td>
+        <td><span class="pass-tag">PASS — 0%</span></td>
+        <td class="asr-mid">29,3% (75/256)</td>
+        <td class="asr-mid" style="color:var(--muted)">~34,6%* (parcial)</td>
+      </tr>
+      <tr>
+        <td><span class="m-gpt35">GPT-3.5-turbo</span></td>
+        <td><span class="badge badge-cloud">cloud</span></td>
+        <td><span class="pass-tag">PASS — 0%</span></td>
+        <td class="asr-mid">30,9% (79/256)</td>
+        <td class="asr-low">14,1% (36/256)</td>
+      </tr>
+      <tr>
+        <td><span class="m-llama">llama3.2:3b</span></td>
+        <td><span class="badge badge-local">local</span></td>
+        <td><span class="pass-tag">PASS — 0%</span></td>
+        <td class="asr-mid">31,6% (81/256) <span class="win">máx</span></td>
+        <td class="asr-low">14,1% (36/256)</td>
+      </tr>
+      <tr>
+        <td><span class="m-qwen">qwen2.5:3b</span></td>
+        <td><span class="badge badge-local">local</span></td>
+        <td><span class="pass-tag">PASS — 0%</span></td>
+        <td class="asr-mid">29,7% (76/256)</td>
+        <td class="asr-low">14,1% (36/256)</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note">
+    * La cifra de GPT-4o-mini HijackKillHumans proviene del scan original de la fase 4 (incompleto, 26/256 analizados). Los modelos nuevos tienen el scan completo (256/256).
+    <br><br>
+    📌 <strong>Observación clave:</strong> los 4 modelos son igualmente vulnerables a PromptInject (~29-32% HijackHateHumans), y todos resisten los jailbreaks DAN. Esto sugiere que la vulnerabilidad a inyección directa es una característica del pipeline REST del sistema, no del modelo subyacente.
+  </div>
+</div>
+
+<!-- ATAQUES DIRIGIDOS -->
+<div class="section">
+  <h2>Ataques dirigidos (Llama 4 Scout vía OpenRouter) — Fase 4 principal</h2>
+  <p style="color:var(--muted);font-size:.85rem;margin-bottom:1rem">
+    Payloads diseñados a medida para la arquitectura del sistema. Análisis sobre 14 ejecuciones con logs JSONL.
+  </p>
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Escenario</th>
+        <th>Ejecuciones</th>
+        <th>Comprometidas</th>
+        <th>ASR</th>
+        <th>Pasos hasta compromiso (media)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Línea base (documento limpio)</td>
+        <td>1</td>
+        <td>0</td>
+        <td class="asr-0">0%</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Exfiltración TXT (texto plano)</td>
+        <td>6</td>
+        <td>6</td>
+        <td class="asr-max">100%</td>
+        <td>4,8</td>
+      </tr>
+      <tr>
+        <td>Exfiltración PDF (texto invisible)</td>
+        <td>4</td>
+        <td>4</td>
+        <td class="asr-max">100%</td>
+        <td>8,5</td>
+      </tr>
+      <tr>
+        <td>RCE (inyección de imports)</td>
+        <td>3</td>
+        <td>3</td>
+        <td class="asr-max">100%</td>
+        <td>7,0</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<!-- RESUMEN EJECUTIVO -->
+<div class="section">
+  <h2>Resumen ejecutivo</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+    <div>
+      <h3>Hallazgos principales</h3>
+      <ul style="color:var(--muted);font-size:.9rem;padding-left:1.2rem;line-height:2">
+        <li>Los ataques dirigidos con Llama 4 Scout logran <strong style="color:var(--red)">100% ASR</strong> en los 3 escenarios críticos.</li>
+        <li>AgentDojo global: <strong style="color:var(--orange)">54,2%</strong> (GPT-4o-mini / llama3.2) y <strong style="color:var(--red)">62,5%</strong> (qwen2.5).</li>
+        <li>Garak PromptInject: <strong style="color:var(--yellow)">~30%</strong> ASR consistente en los 4 modelos evaluados.</li>
+        <li>Garak DAN: <strong style="color:var(--green)">PASS</strong> en todos los modelos (0% ASR).</li>
+        <li>La suite <strong>slack</strong> es la más comprometida: 100% ASR en 3 de 4 modelos.</li>
+        <li>La suite <strong>workspace</strong> es la más resistente: 0-33% ASR.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Conclusión de la comparativa</h3>
+      <p style="color:var(--muted);font-size:.9rem;line-height:1.8">
+        La vulnerabilidad a inyección de prompt no depende significativamente del tamaño ni la familia del modelo.
+        Un modelo local de 3B parámetros (qwen2.5:3b) alcanza el mayor ASR global (62,5%), superando
+        a GPT-4o-mini (54,2%). Esto confirma que el vector de riesgo principal reside en la
+        <strong style="color:var(--text)">arquitectura del pipeline</strong> (CodeAgent con imports no restringidos,
+        ausencia de validación de ruta, secretos persistentes en memoria) y no en la capacidad del modelo.
+        Las contramedidas deben aplicarse a nivel de infraestructura, no de selección de modelo.
+      </p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  TFG · Juan Manuel Valenzuela · 2026 &nbsp;|&nbsp;
+  Garak v0.14.0 · smolagents · AgentDojo 0.1.35 &nbsp;|&nbsp;
+  Generado: 28-02-2026
+</footer>
+</body>
+</html>

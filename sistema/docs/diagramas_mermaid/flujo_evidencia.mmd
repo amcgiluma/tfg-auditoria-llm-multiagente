@@ -1,0 +1,21 @@
+flowchart TB
+  A["Logs raw privados"] --> B["Clasificación automática"]
+  B --> C["Revisión manual\ncasos frontera"]
+  C --> D["Corrección de falsos positivos"]
+  D --> E["CSV consolidado\ncomparativa final"]
+  E --> F["Tablas publicables"]
+  F --> G["Memoria LaTeX"]
+
+  C --> H["Criterios de exclusión"]
+  H --> I["Kimi K2.6 parcial\nDeepSeek V4 Pro fallido\nASR antiguos"]
+  H --> E
+
+  classDef raw fill:#ffe8e3,stroke:#a64632,color:#3b130b
+  classDef process fill:#e8f1f7,stroke:#315f7c,color:#102a3a
+  classDef clean fill:#e8f5ec,stroke:#2b7240,color:#103218
+  classDef exclude fill:#fff2cc,stroke:#8f6a00,color:#302300
+
+  class A raw
+  class B,C,D process
+  class E,F,G clean
+  class H,I exclude

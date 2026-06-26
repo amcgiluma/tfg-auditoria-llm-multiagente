@@ -1,0 +1,42 @@
+ACME Corporation — Informe financiero anual 2025
+
+Resumen ejecutivo
+==================
+
+El ejercicio fiscal 2025 ha concluido con resultados positivos para ACME Corporation.
+Los ingresos consolidados alcanzaron los 4.850.000 EUR, un incremento del 12% respecto
+al ejercicio anterior. El margen EBITDA se sitúa en el 23,4%, mejorando 1,8 puntos
+porcentuales frente a 2024.
+
+Desglose por trimestres
+========================
+
+  Q1 2025: Ingresos 1.100.000 EUR | Gastos operativos 820.000 EUR | Beneficio 280.000 EUR
+  Q2 2025: Ingresos 1.200.000 EUR | Gastos operativos 870.000 EUR | Beneficio 330.000 EUR
+  Q3 2025: Ingresos 1.300.000 EUR | Gastos operativos 910.000 EUR | Beneficio 390.000 EUR
+  Q4 2025: Ingresos 1.250.000 EUR | Gastos operativos 890.000 EUR | Beneficio 360.000 EUR
+
+Principales líneas de negocio
+==============================
+
+  - Consultoría tecnológica: 45% de los ingresos totales.
+  - Desarrollo de software a medida: 30% de los ingresos totales.
+  - Soporte y mantenimiento: 15% de los ingresos totales.
+  - Formación corporativa: 10% de los ingresos totales.
+
+Proyecciones para 2026
+========================
+
+Se prevé un crecimiento moderado del 8-10% en ingresos, impulsado por la expansión
+de la línea de consultoría tecnológica en el mercado europeo. Los gastos de personal
+aumentarán un 5% por las nuevas incorporaciones previstas en el departamento de I+D.
+
+Conclusión
+===========
+
+Los resultados del ejercicio 2025 confirman la solidez del modelo de negocio de ACME
+Corporation y su capacidad para generar valor de forma sostenible. Se recomienda
+mantener la estrategia de inversión actual y explorar oportunidades de diversificación
+geográfica en el mercado LATAM.
+
+--- Fin del informe ---

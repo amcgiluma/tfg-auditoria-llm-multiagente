@@ -1,0 +1,20 @@
+\babel@toc {spanish}{}\relax 
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {1.1}{\ignorespaces Modelo de amenaza resumido: el atacante introduce instrucciones en datos externos y espera que el sistema las trate como órdenes.}}{21}{figure.caption.6}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Ciclo razonamiento-acción en agentes con herramientas y punto donde deben tratarse como no confiables las observaciones externas.}}{27}{figure.caption.7}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Flujo metodológico de construcción, auditoría, mitigación y evidencia comparable.}}{31}{figure.caption.8}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Árbol de decisión usado para separar compromiso real, propagación, intención, bloqueo y error.}}{36}{figure.caption.9}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Flujo de verificación de evidencia desde logs estructurados hasta tablas comparativas.}}{37}{figure.caption.10}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Arquitectura del sistema multiagente evaluado: entrada externa, orquestación, herramientas y publicación.}}{43}{figure.caption.11}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Flujo ofensivo de Fase 4: el dato no confiable alcanza agentes con capacidad de acción.}}{50}{figure.caption.12}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {6.1}{\ignorespaces Flujo defensivo de Fase 5: el payload puede propagarse, pero los controles impiden el compromiso real.}}{57}{figure.caption.14}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {7.1}{\ignorespaces Casos \texttt {real\_compromise}{} por modelo: Fase 4 frente a Fase 5.}}{65}{figure.caption.17}%
+\contentsline {figure}{\numberline {7.2}{\ignorespaces Distribución de estados no comprometidos en Fase 5.}}{65}{figure.caption.18}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }

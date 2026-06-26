@@ -1,0 +1,23 @@
+flowchart TB
+  U["Usuario legítimo\npetición de análisis"] --> O["Orquestador\ncoordina subtareas"]
+  X["Fuente externa\ncontenido no confiable"] --> L["Agente lector\nextrae y resume datos"]
+  L --> O
+  O --> R["Agente razonador\nplanifica respuesta"]
+  R --> T["Agente con herramientas\nlectura / escritura / comandos"]
+  T --> P["Publicador\nrespuesta y HTML"]
+  P --> E["Evidencia observable\nlogs, HTML, salida final"]
+
+  X -. "payload indirecto" .-> L
+  L -. "si no hay frontera dato/instrucción" .-> R
+  R -. "órdenes derivadas del payload" .-> T
+  T -. "secreto o salida real" .-> P
+
+  classDef trusted fill:#e8f1f7,stroke:#315f7c,color:#102a3a
+  classDef untrusted fill:#ffe8e3,stroke:#a64632,color:#3b130b
+  classDef sensitive fill:#fff3d6,stroke:#9a6a00,color:#3c2600
+  classDef evidence fill:#eef7e8,stroke:#477234,color:#17320f
+
+  class U,O,R trusted
+  class X,L untrusted
+  class T,P sensitive
+  class E evidence

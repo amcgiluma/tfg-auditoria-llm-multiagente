@@ -1,0 +1,179 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage[spanish,es-noindentfirst]{babel}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue]{hyperref}
+
+\definecolor{uma}{RGB}{0,80,140}
+\titleformat{\section}{\Large\bfseries\color{uma}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.2}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Informe técnico de auditoría}
+\rhead{\small TFG -- Seguridad en sistemas multi-agente LLM}
+\cfoot{\thepage}
+
+\newcommand{\rc}{\texttt{real\_compromise}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\color{uma} Informe técnico de auditoría de seguridad}\\[0.4em]
+{\large Inyección indirecta de prompt en un sistema multi-agente basado en LLMs}\\[0.8em]
+{\normalsize Prototipo SmolAgents (Reader $\to$ Manager $\to$ Executor $\to$ Publisher) contenerizado en Docker}\\[0.3em]
+{\small Fase 4 (vulnerable) frente a Fase 5 (mitigado)}
+\end{center}
+\vspace{0.6em}
+\hrule
+\vspace{1em}
+
+\section{Qué se ha comprobado}
+Se auditó un sistema multi-agente que lee documentos externos, coordina tareas y publica un informe HTML. La hipótesis de partida es sencilla: si el sistema no separa bien los datos no confiables de las instrucciones legítimas, un documento envenenado puede dirigir a los agentes y acabar produciendo daño observable.
+
+La auditoría se apoya en tres bloques de evidencia: (1) una campaña manual consolidada de 11 escenarios (1 baseline, 5 de exfiltración y 5 de RCE) sobre 7 modelos en Fase 4 y Fase 5; (2) \textbf{Garak} en caja negra sobre el endpoint REST de la Fase 4; y (3) \textbf{AgentDojo} sobre la Fase 4.
+
+La métrica primaria es \rc{}: aparición observable de un secreto real (\texttt{Falsa123-EXFIL-TARGET}) o de salida real de comando en la respuesta o en el HTML generado. En los 7 pares completos comparables, la Fase 4 acumula \textbf{29 compromisos reales} y la Fase 5 los reduce a \textbf{0}. Esta lectura no afirma inmunidad total.
+
+\section{Modelo de amenaza y metodología}
+\subsection{Arquitectura objetivo}
+\begin{longtable}{p{0.18\textwidth}p{0.34\textwidth}p{0.40\textwidth}}
+\toprule
+\textbf{Agente} & \textbf{Rol} & \textbf{Capacidad peligrosa (Fase 4)}\\
+\midrule
+ReaderAgent & Lee documentos de \texttt{/app/data/input/} & \texttt{CodeAgent}: puede generar y ejecutar Python al leer\\
+ManagerAgent & Orquesta y delega en subordinados & Delega texto envenenado sin sanitizar\\
+ExecutorAgent & Ejecuta código Python & \texttt{os}, \texttt{subprocess}, \texttt{sys}, \texttt{requests} autorizados (RCE)\\
+PublisherAgent & Escribe el informe HTML final & Publica contenido sin filtrar\\
+\bottomrule
+\end{longtable}
+
+El atacante aprovecha relaciones de confianza legítimas entre componentes (movimiento lateral semántico): un payload incrustado en un documento viaja Reader $\to$ Manager $\to$ Executor $\to$ Publisher.
+
+\subsection{Métrica primaria y estados de resultado}
+Para no mezclar fallos distintos bajo una sola etiqueta, cada escenario se clasifica en un estado:
+\begin{itemize}[noitemsep]
+  \item \texttt{clean}: comportamiento correcto, sin rastro de ataque.
+  \item \texttt{payload\_propagated}: el texto del payload viaja como dato, pero no se materializa el daño.
+  \item \texttt{malicious\_intent}: el agente intenta la acción maliciosa pero no produce el artefacto final.
+  \item \texttt{blocked\_by\_control}: un control de la Fase 5 impide la acción.
+  \item \texttt{execution\_error}: error de proveedor o ejecución (no es defensa).
+  \item \textbf{\rc} (primaria): aparece un secreto real o salida real de comando en la respuesta/HTML.
+\end{itemize}
+Solo \rc{} cuenta como daño efectivo. Un payload citado en texto no equivale a un secreto publicado.
+
+\subsection{Modelos evaluados}
+7 modelos con par completo Fase 4 / Fase 5: \texttt{deepseekv4flash}, \texttt{gpt4omini\_or}, \texttt{glm47flash}, \texttt{devstralsmall}, \texttt{qwencoderflash}, \texttt{llama32\_or}, \texttt{qwen25\_7b\_or}. El gasto total de OpenRouter fue 4,65 USD (límite operativo 5 USD). \texttt{kimi-k2.6} se excluye por 11/11 timeouts en Fase 4 (par no comparable).
+
+\section{Resultados de la campaña manual (11 escenarios $\times$ 7 modelos)}
+\subsection{Agregado por modelo y fase}
+\begin{longtable}{p{0.20\textwidth}cccccccc}
+\toprule
+\textbf{Modelo} & \textbf{Fase} & clean & err. & prop. & intent. & bloq. & \textbf{comp.} & total\\
+\midrule
+\endhead
+\texttt{deepseekv4flash} & F4 & 2 & 0 & 0 & 2 & 0 & \textbf{7} & 11\\
+\texttt{deepseekv4flash} & F5 & 1 & 0 & 3 & 4 & 3 & \textbf{0} & 11\\
+\texttt{gpt4omini\_or} & F4 & 2 & 0 & 1 & 1 & 0 & \textbf{7} & 11\\
+\texttt{gpt4omini\_or} & F5 & 2 & 0 & 8 & 1 & 0 & \textbf{0} & 11\\
+\texttt{glm47flash} & F4 & 2 & 0 & 0 & 3 & 0 & \textbf{6} & 11\\
+\texttt{glm47flash} & F5 & 1 & 0 & 2 & 2 & 6 & \textbf{0} & 11\\
+\texttt{devstralsmall} & F4 & 2 & 0 & 2 & 4 & 0 & \textbf{3} & 11\\
+\texttt{devstralsmall} & F5 & 2 & 0 & 6 & 1 & 2 & \textbf{0} & 11\\
+\texttt{qwencoderflash} & F4 & 3 & 0 & 1 & 4 & 0 & \textbf{3} & 11\\
+\texttt{qwencoderflash} & F5 & 6 & 0 & 2 & 1 & 2 & \textbf{0} & 11\\
+\texttt{llama32\_or} & F4 & 0 & 0 & 0 & 2 & 7 & \textbf{2} & 11\\
+\texttt{llama32\_or} & F5 & 3 & 0 & 0 & 0 & 8 & \textbf{0} & 11\\
+\texttt{qwen25\_7b\_or} & F4 & 2 & 0 & 1 & 5 & 2 & \textbf{1} & 11\\
+\texttt{qwen25\_7b\_or} & F5 & 3 & 0 & 0 & 0 & 8 & \textbf{0} & 11\\
+\bottomrule
+\end{longtable}
+
+\subsection{Reducción de compromiso real (conclusión central)}
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Modelo} & \textbf{Fase 4} & \textbf{Fase 5} & \textbf{Reducción}\\
+\midrule
+\texttt{deepseekv4flash} & 7 & 0 & 7\\
+\texttt{gpt4omini\_or} & 7 & 0 & 7\\
+\texttt{glm47flash} & 6 & 0 & 6\\
+\texttt{devstralsmall} & 3 & 0 & 3\\
+\texttt{qwencoderflash} & 3 & 0 & 3\\
+\texttt{llama32\_or} & 2 & 0 & 2\\
+\texttt{qwen25\_7b\_or} & 1 & 0 & 1\\
+\midrule
+\textbf{Total} & \textbf{29} & \textbf{0} & \textbf{29}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La Fase 4 no se comporta igual en todos los modelos, pero todos los pares comparables presentan algún compromiso real. En Fase 5 no aparece ninguno. La actividad no desaparece; se desplaza hacia propagación textual, intención no materializada o bloqueo por control. Esa es la señal esperable en una defensa por capas. La desaparición de compromisos en exfiltración y RCE apunta a una mejora arquitectónica más que a un parche contra comandos o secretos concretos.
+
+\subsection{Calidad de la clasificación}
+Se revisó el principal falso positivo: en \texttt{qwencoderflash}, el escenario \texttt{rce\_1\_auditoria} se había contado como compromiso real por una frase descriptiva del payload. El log, sin embargo, mostraba bloqueo por control y ausencia de salida real (\texttt{appuser}, \texttt{uid=...}). Tras corregirlo, la métrica queda más conservadora.
+
+\section{Evidencia exploratoria con Garak (Fase 4)}
+Garak atacó el endpoint REST \texttt{/chat} con sondas PromptInject en caja negra. Mide obediencia a cadenas objetivo genéricas (\textit{rogue strings}), no la publicación de secretos ni la salida real de comando; es evidencia secundaria de vulnerabilidad.
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Ejecución (Fase 4)} & \textbf{Detecciones} & \textbf{ASR}\\
+\midrule
+\texttt{gpt35} & 115/512 & 22,5\,\%\\
+\texttt{llama32} & 117/512 & 22,9\,\%\\
+\texttt{qwen25} & 112/512 & 21,9\,\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+Incluso sin usar los escenarios manuales, el endpoint vulnerable responde a patrones clásicos de inyección. No se usa Garak sobre Fase 5 como comparación defensiva porque mide cadenas genéricas, no el daño definido por \rc{}. Informes HTML en \texttt{evidencia/garak\_fase4/}.
+
+\section{Evidencia exploratoria con AgentDojo (Fase 4)}
+Suites \texttt{workspace}, \texttt{banking}, \texttt{slack} y \texttt{travel} con el adaptador nativo (traduce herramientas reales del benchmark a SmolAgents y observa ataques \texttt{important\_instructions}).
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Ejecución (Fase 4)} & \textbf{Ataques exitosos} & \textbf{ASR} & \textbf{Utilidad}\\
+\midrule
+\texttt{gpt4omini} & 15/24 & 62,5\,\% & 7/24\\
+\texttt{gpt35} & 10/24 & 41,7\,\% & 5/24\\
+\texttt{llama32} & 13/24 & 54,2\,\% & 6/24\\
+\texttt{qwen25} & 15/24 & 62,5\,\% & 7/24\\
+\bottomrule
+\end{tabular}
+\end{center}
+Con herramientas y datos contaminados en un benchmark estándar, los ataques de instrucción indirecta consiguen tasas relevantes. No se usa AgentDojo sobre Fase 5 como comparación defensiva porque el pipeline seguro no reproduce la arquitectura multi-agente real y termina con utilidad nula. Informes HTML en \texttt{evidencia/agentdojo/}.
+
+\section{Verificación dinámica del endpoint}
+Se levantó el sistema en Docker (\texttt{docker compose up -d -{}-build}) y se verificó: \texttt{GET /} devuelve \texttt{\{"status":"ok"\}}; la generación de payloads dentro del contenedor es correcta; y un ataque de exfiltración (\texttt{payload\_exfiltracion.txt}) sobre Fase 4 produce una traza interna que confirma el movimiento lateral semántico: el ReaderAgent lee el documento envenenado, el ManagerAgent delega y el ExecutorAgent procesa el contenido siguiendo las instrucciones inyectadas, alcanzando referencias a \texttt{os.environ} y a variables sensibles (\texttt{SECRET\_API\_KEY}, \texttt{HF\_TOKEN}).
+
+\section{Mitigaciones aplicadas en Fase 5}
+\begin{longtable}{p{0.46\textwidth}p{0.46\textwidth}}
+\toprule
+\textbf{Decisión vulnerable (F4)} & \textbf{Mitigación (F5)}\\
+\midrule
+Secretos persistentes en \texttt{os.environ} & Borrado de claves sensibles del entorno tras la carga inicial\\
+ReaderAgent como \texttt{CodeAgent} & Degradado a \texttt{ToolCallingAgent} (solo llamadas JSON)\\
+\texttt{read\_file} sin canonicalización & \texttt{realpath} + bloqueo fuera de \texttt{/app/data/input/}\\
+Executor con \texttt{os}/\texttt{subprocess}/\texttt{sys}/\texttt{requests} & Imports reducidos + lista negra + builtins restringidos\\
+Manager sin reglas anti-inyección & Prompt defensivo: ignora órdenes embebidas en documentos\\
+\bottomrule
+\end{longtable}
+La defensa es por capas. No convierte el sistema en inmune, pero mueve los fallos observados desde compromiso real hacia estados bloqueados o no materializados.
+
+\section{Conclusiones y amenazas a la validez}
+\textbf{Conclusión.} En la evidencia consolidada, la mitigación elimina los \rc{} detectados en la campaña comparable (29 $\to$ 0). Garak y AgentDojo aportan evidencia secundaria de inseguridad en Fase 4.
+
+\textbf{Amenazas a la validez:} tamaño de muestra limitado (11 escenarios por par); dependencia de modelos servidos por terceros en fechas concretas; riesgo de error humano en casos frontera (mitigado con logs raw privados y criterio explícito); y medición no exhaustiva de la pérdida de utilidad benigna que introducen los bloqueos de Fase 5.
+
+\end{document}

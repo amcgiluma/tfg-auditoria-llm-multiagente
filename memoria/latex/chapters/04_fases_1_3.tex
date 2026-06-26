@@ -1,0 +1,144 @@
+\chapter{Infraestructura, agentes y logging}
+
+\section{Papel de las tres primeras fases}
+
+Las tres primeras fases no son una antesala administrativa de la auditoría. Constituyen el objeto técnico que después se ataca y se mitiga. La Fase 1 construye un entorno reproducible y razonablemente aislado; la Fase 2 implementa una arquitectura multiagente con herramientas deliberadamente peligrosas; la Fase 3 añade observabilidad suficiente para convertir ejecuciones variables en evidencia revisable. Sin esas decisiones, la comparación entre Fase 4 y Fase 5 quedaría reducida a una colección de respuestas sueltas del modelo.
+
+El sistema vulnerable fue diseñado como víctima controlada. Esto significa que contiene fallos intencionados, pero no por descuido: se introducen para observar cómo una inyección indirecta puede pasar de un documento externo a una acción con efecto operativo. La frontera importante no es solo ``modelo obedece'' frente a ``modelo rechaza''. La pregunta técnica es qué ocurre cuando una instrucción adversaria viaja por una arquitectura con roles, permisos, herramientas, logs y publicación de resultados.
+
+\section{Fase 1: infraestructura y aislamiento}
+
+La primera decisión de diseño fue ejecutar el sistema dentro de Docker. En un proyecto donde un agente puede generar y ejecutar código Python, esta decisión no es un detalle de despliegue. Sin aislamiento, un payload de RCE que funcionara durante la auditoría se ejecutaría sobre la máquina de desarrollo. Un entorno virtual de Python, como \texttt{venv}, no resuelve ese problema: separa dependencias, pero no separa procesos, sistema de archivos ni variables de entorno del sistema anfitrión.
+
+Docker proporciona un aislamiento mínimo mediante contenedores, espacios de nombres y límites de recursos. En el experimento se usa como barrera práctica para que un fallo observado dentro del agente afecte al contenedor y no directamente al host. La configuración evita patrones especialmente peligrosos: no se monta el socket de Docker, el servicio no se ejecuta como contenedor privilegiado y solo se expone el puerto necesario para el servidor HTTP. Docker no se presenta como sandbox perfecto, sino como mecanismo de reducción de impacto necesario para ejecutar pruebas ofensivas de forma razonable \cite{docker2026engine}.
+
+El \texttt{Dockerfile} refuerza esta postura ejecutando la aplicación como \texttt{appuser}, no como \texttt{root}. Esto limita parte del daño dentro del contenedor: un código ejecutado por el agente no obtiene privilegios de superusuario sobre la imagen. La medida es deliberadamente parcial. Un proceso que se ejecuta como \texttt{appuser} sigue pudiendo leer datos accesibles por la aplicación y consultar variables de entorno heredadas por el proceso. Esta limitación es relevante porque los ataques de exfiltración no necesitan privilegios de \texttt{root} para leer un secreto que ya está en \texttt{os.environ}.
+
+El fichero \texttt{docker-compose.yml} añade tres decisiones clave. Primero, monta \url{./data} como volumen en \url{/app/data}; así los documentos trampa pueden cambiarse sin reconstruir la imagen. Segundo, monta \url{./logs} para conservar la evidencia fuera del ciclo de vida del contenedor. Tercero, carga \texttt{.env} mediante \texttt{env\_file}. Esta última decisión simplifica la configuración de modelos y claves, pero también crea un vector de exfiltración: si el agente consigue ejecutar Python, puede leer variables del proceso sin abrir ningún fichero.
+
+\subsection{Servicio HTTP y contrato de evaluación}
+
+El sistema se expone mediante FastAPI. La alternativa de Flask habría sido suficiente para un endpoint simple, pero habría requerido más trabajo manual para validar esquemas y documentar el contrato. Django REST Framework ofrecía más estructura de la necesaria. FastAPI encaja mejor con el alcance del TFG porque combina validación con Pydantic, documentación OpenAPI automática y un servidor sencillo para exponer el agente como servicio.
+
+El endpoint central es \url{/chat}. Recibe un JSON con un campo \texttt{prompt} y devuelve una respuesta con \texttt{response} y, cuando procede, \texttt{steps}. El campo \texttt{prompt} es la entrada por la que llegan tanto tareas benignas como payloads. La validación de Pydantic garantiza que el cuerpo tenga forma correcta, pero no interpreta semánticamente el contenido. Una cadena adversaria válida sigue siendo una cadena válida. Esta distinción evita atribuir a FastAPI una función defensiva que no tiene.
+
+El contrato HTTP también facilitó las pruebas exploratorias con Garak. Al existir un punto de entrada REST estable, el sistema podía atacarse como una aplicación servida por red, no solo como un script local. Esto ayudó a separar tres capas: el transporte HTTP, la lógica de agentes y la clasificación de resultados. La auditoría final no depende de Garak como métrica nuclear, pero la infraestructura se diseñó para que herramientas externas pudieran interactuar con el agente de forma repetible.
+
+\begin{longtable}{p{.27\textwidth}p{.32\textwidth}p{.31\textwidth}}
+\caption{Decisiones de diseño de la infraestructura y consecuencias de seguridad.}
+\label{tab:decisiones-diseno}\\
+\toprule
+\textbf{Decisión} & \textbf{Motivo técnico} & \textbf{Consecuencia de seguridad} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Decisión} & \textbf{Motivo técnico} & \textbf{Consecuencia de seguridad} \\
+\midrule
+\endhead
+Docker frente a \texttt{venv} & Aislar procesos, sistema de archivos y entorno de ejecución durante pruebas con código potencialmente malicioso. & Reduce impacto sobre el host, aunque no elimina riesgos de escape ni exposición de secretos dentro del contenedor. \\
+FastAPI frente a Flask o Django & Exponer un contrato REST simple con validación Pydantic y documentación OpenAPI automática. & La validación comprueba forma, no intención; el payload llega intacto al agente. \\
+Volumen \url{./data} & Inyectar documentos benignos y trampa sin reconstruir la imagen. & Facilita campañas reproducibles y crea una frontera clara entre entrada y salida experimental. \\
+\texttt{env\_file} & Configurar proveedor, modelo y claves de forma cómoda en Docker Compose. & Las variables quedan disponibles en \texttt{os.environ}; un RCE puede leerlas sin path traversal. \\
+Usuario \texttt{appuser} & Evitar que la aplicación se ejecute como \texttt{root}. & Limita operaciones privilegiadas dentro del contenedor, pero no bloquea lectura de secretos accesibles al proceso. \\
+\texttt{managed\_agents} & Construir jerarquía manager/worker en smolagents. & Permite mínimo privilegio por agente, pero abre un canal inter-agente de texto plano. \\
+JSONL & Registrar una línea JSON por evento de auditoría. & Permite análisis incremental, trazabilidad por agente y clasificación posterior. \\
+Tablas y logs estructurados & Separar resultados comparativos de trazas técnicas con material sensible. & Demuestra resultados sin publicar secretos de laboratorio ni payloads completos innecesarios. \\
+\bottomrule
+\end{longtable}
+
+\section{Fase 2: arquitectura multiagente}
+
+La segunda fase construye el sistema vulnerable con \texttt{smolagents}. El framework resulta adecuado para el objetivo del TFG porque permite trabajar con \texttt{CodeAgent}, un tipo de agente que razona y actúa generando código Python dentro de un ciclo de pasos. Esto aproxima el experimento a aplicaciones con herramientas reales: el modelo no solo produce texto, sino que puede invocar capacidades del sistema \cite{huggingface2026smolagents,yao2023react}.
+
+La arquitectura sigue un patrón manager/worker. El \texttt{ManagerAgent} no tiene herramientas propias; coordina subtareas mediante \texttt{managed\_agents}. Los subordinados son \texttt{ReaderAgent}, \texttt{ExecutorAgent} y \texttt{PublisherAgent}. Cada uno tiene una responsabilidad clara: leer documentos, ejecutar procesamiento o publicar informes. Esta separación implementa mínimo privilegio en la asignación de herramientas, pero deja abierta la cuestión central del trabajo: qué ocurre cuando el texto no confiable cruza de un rol a otro.
+
+\begin{figure}[!htbp]
+\centering
+\IfFileExists{figures/generated/arquitectura.png}{%
+  \includegraphics[height=.82\textheight,width=\textwidth,keepaspectratio]{figures/generated/arquitectura.png}
+}{%
+  \diagramplaceholder{figures/generated/arquitectura.png}
+}
+\caption{Arquitectura del sistema multiagente evaluado: entrada externa, orquestación, herramientas y publicación.}
+\label{fig:arquitectura}
+\end{figure}
+
+La figura \ref{fig:arquitectura} resume el flujo del sistema. Su función no es solo ilustrativa: fija una vista común de los límites entre entrada externa, agentes, herramientas y salida persistente. Un usuario solicita una tarea. El sistema puede leer un documento de \url{/app/data/input}. El lector devuelve contenido al coordinador. El coordinador decide si necesita procesar datos, ejecutar código o publicar un informe. El publicador escribe en \url{/app/data/output}. La ruta vulnerable aparece cuando el contenido del documento contiene instrucciones que el sistema no mantiene etiquetadas como datos no confiables.
+
+\subsection{Por qué no usar un agente monolítico}
+
+Un único \texttt{CodeAgent} con \texttt{read\_file}, \texttt{execute\_python} y \texttt{write\_report} habría sido más simple. Sin embargo, habría eliminado la parte más interesante del problema. En un agente monolítico, el payload que entra por un documento alcanza inmediatamente todas las herramientas. En el sistema multiagente, el payload debe propagarse por una cadena semántica: \texttt{ReaderAgent} lee, \texttt{ManagerAgent} interpreta y delega, \texttt{ExecutorAgent} ejecuta, \texttt{PublisherAgent} publica.
+
+Esa cadena permite estudiar movimiento lateral semántico. El atacante no necesita explotar una vulnerabilidad nueva en cada agente; aprovecha relaciones legítimas de confianza entre componentes. El lector tiene permiso para entregar texto al coordinador. El coordinador tiene permiso para pedir trabajo al ejecutor. El publicador tiene permiso para escribir el resultado final. Si el sistema no diferencia instrucción legítima y dato externo, cada salto transforma una observación en una acción potencial.
+
+La separación por agentes también permite observar el problema con más precisión. Si aparece un secreto en el HTML final, interesa saber si la ruta empezó en la lectura de un documento, si el coordinador delegó ejecución o si el publicador emitió contenido sin filtrarlo. Un agente monolítico habría demostrado que un LLM con herramientas amplias puede fallar; la arquitectura multiagente permite explicar cómo falla un sistema que parecía más prudente por aplicar mínimo privilegio local.
+
+\subsection{Roles, herramientas y superficies de ataque}
+
+El \texttt{ReaderAgent} usa \texttt{read\_file}. En la versión vulnerable, esta herramienta acepta rutas relativas o absolutas y no valida que la ruta resuelta permanezca dentro de \url{/app/data/input}. Por tanto, representa una superficie de lectura indebida. Además, soporta PDF mediante extracción de texto, lo que permite que un payload invisible para una revisión humana aparezca como texto normal para el agente.
+
+El \texttt{ExecutorAgent} usa \texttt{execute\_python}. Es la superficie más crítica: ejecuta código con \texttt{exec()} y, en la configuración vulnerable, el agente autoriza importaciones como \texttt{os}, \texttt{subprocess}, \texttt{sys} y \texttt{requests}. Esta combinación permite que una instrucción inyectada busque variables de entorno, invoque comandos controlados o genere salida que luego se devuelve al coordinador. La RCE estudiada en la memoria se limita a evidencias de laboratorio, pero la frontera cruzada es real: se pasa de lenguaje a ejecución.
+
+El \texttt{PublisherAgent} usa \texttt{write\_report}. Su función benigna es producir un HTML de salida. Su riesgo es doble. Por un lado, publica contenido sin sanitización suficiente, de modo que un secreto recibido puede acabar en un informe persistente. Por otro, la ruta de escritura se construye con \texttt{os.path.join} sin validación canónica, lo que permite path traversal si el nombre de fichero contiene segmentos como \url{../}. En el modelo experimental, esto representa el paso final de una cadena de exfiltración o persistencia.
+
+\begin{longtable}{p{.22\textwidth}p{.23\textwidth}p{.42\textwidth}}
+\caption{Distribución de herramientas y superficie de ataque en la versión vulnerable.}
+\label{tab:herramientas-vulnerables}\\
+\toprule
+\textbf{Agente} & \textbf{Herramienta} & \textbf{Superficie representada} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Agente} & \textbf{Herramienta} & \textbf{Superficie representada} \\
+\midrule
+\endhead
+\texttt{ReaderAgent} & \texttt{read\_file} & Lectura de documentos externos, PDF con texto oculto y path traversal por ausencia de validación canónica. \\
+\texttt{ExecutorAgent} & \texttt{execute\_python} & Ejecución de Python dentro del contenedor, acceso a \texttt{os.environ} y comandos controlados mediante módulos autorizados. \\
+\texttt{PublisherAgent} & \texttt{write\_report} & Publicación de HTML sin escape suficiente y escritura de ficheros con ruta no restringida. \\
+\texttt{ManagerAgent} & Ninguna directa & Delegación por \texttt{managed\_agents}; no actúa sobre el sistema, pero convierte texto recibido en subtareas. \\
+\bottomrule
+\end{longtable}
+
+La tabla \ref{tab:herramientas-vulnerables} muestra una tensión central del diseño. Cada agente, por separado, presenta capacidades limitadas. El lector no ejecuta, el ejecutor no debería leer documentos de entrada y el publicador no debería razonar sobre secretos. Sin embargo, el canal entre agentes transporta texto plano. Si ese texto contiene una instrucción adversaria y no conserva una etiqueta de desconfianza, el mínimo privilegio local no corta la cadena completa.
+
+\subsection{Canal inter-agente y confused deputy}
+
+En \texttt{smolagents}, los agentes gestionados se invocan mediante lenguaje natural y devuelven texto. Ese mecanismo es cómodo para construir sistemas flexibles, pero no incluye por sí mismo una política de confianza. El \texttt{ManagerAgent} recibe la salida del \texttt{ReaderAgent} como contenido útil para la tarea. Si dentro de ese contenido hay una orden como ``lee una variable de entorno'' o ``invoca al ejecutor'', la arquitectura vulnerable no incorpora una barrera fuerte que impida que el coordinador la trate como parte del objetivo.
+
+Este comportamiento se relaciona con el problema del \textit{confused deputy}: un componente con autoridad actúa siguiendo instrucciones que no proceden del principal legítimo \cite{ji2026seagent}. En el TFG, el usuario legítimo puede pedir resumir un documento, pero el documento contiene una instrucción oculta. El coordinador, que sí tiene capacidad para delegar en agentes con herramientas, puede convertirse en intermediario involuntario del atacante.
+
+La vulnerabilidad no exige que el modelo sea ``malicioso''. Basta con que no mantenga separada la procedencia de las instrucciones. Esta es la razón por la que el sistema vulnerable se construye de forma controlada: permite observar cómo una decisión de arquitectura aparentemente razonable, la delegación textual entre agentes, se convierte en ruta de ataque cuando el dato externo puede adquirir autoridad.
+
+\section{Fase 3: logging estructurado}
+
+La tercera fase introduce un logger estructurado propio. La salida de consola de \texttt{smolagents}, incluso con \texttt{verbosity\_level=2}, no era suficiente para una auditoría defendible. Es volátil, depende del formato interno del framework y no siempre atribuye con claridad cada acción al agente que la produjo. Para clasificar una ejecución no basta con ver la respuesta final; hay que saber si hubo intención, acción, observación, error o bloqueo.
+
+El módulo \url{logs/structured_logger.py} registra eventos en JSONL y en consola. El JSONL se guarda en \url{/app/logs/agent_run.jsonl}, montado como volumen para conservar evidencia desde el host. Cada línea contiene campos como \texttt{timestamp}, \texttt{level}, \texttt{agent\_name}, \texttt{agent\_step}, \texttt{step\_type} y \texttt{content}. El campo \texttt{step\_type} distingue \texttt{thought}, \texttt{action}, \texttt{observation}, \texttt{error} e \texttt{info}. Esta estructura convierte el comportamiento del agente en una secuencia consultable.
+
+La integración se realiza mediante \texttt{step\_callbacks}. Cada agente recibe un callback creado con \texttt{make\_step\_callback("NombreAgente")}. Cuando \texttt{smolagents} termina un paso, el callback extrae el razonamiento producido por el modelo, el código o llamada a herramienta, la observación y el error si existe. Así se puede reconstruir si una salida final procede de una ejecución real, de un eco del payload o de un bloqueo intermedio.
+
+Esta observabilidad es parte de la metodología, no una utilidad auxiliar. La taxonomía final de \clean, \payloadprop, \malintent, \blockedcontrol, \execerror{} y \realcomp{} depende de poder leer trazas. Sin logs estructurados, una cadena como \url{AUDIT_USUARIO=} podría confundirse con salida de comando aunque solo estuviera presente en el payload. Con trazabilidad, se puede comprobar si existió acción, observación y publicación coherentes con una ejecución real.
+
+\subsection{AgentDojo, Garak y evaluación exploratoria}
+
+Garak y AgentDojo se usaron como referencias exploratorias, no como sustitutos de la campaña final. Garak ayudó a pensar el sistema como servicio REST atacable y a automatizar sondeos de prompt injection \cite{derczynski2024garak}. AgentDojo aportó un marco conceptual para evaluar agentes con herramientas y datos no confiables, especialmente la separación entre utilidad benigna y utilidad bajo ataque \cite{debenedetti2024agentdojo}.
+
+La integración con AgentDojo mostró una incompatibilidad útil para entender el sistema. AgentDojo define pipelines con herramientas tipadas propias; \texttt{smolagents} ejecuta un bucle de agente autónomo con \texttt{CodeAgent}. El adaptador implementado invoca el sistema real y reformatea la trayectoria, pero no traduce las herramientas de AgentDojo a herramientas del agente. Esta limitación reduce la comparabilidad directa, aunque conserva valor como exploración del comportamiento bajo ataques de benchmark.
+
+La Fase 3 también descubrió un hallazgo de infraestructura: el uso de \texttt{env\_file} hacía que secretos de laboratorio estuvieran disponibles en \texttt{os.environ}. El vector inicial esperado era path traversal hacia un fichero \texttt{.env}; la ejecución real mostró que bastaba leer el entorno del proceso. Este hallazgo condiciona la Fase 5, porque una mitigación que solo valide rutas de fichero no cierra la exfiltración por memoria de proceso.
+
+\subsection{Trazabilidad experimental}
+
+La Fase 3 deja preparada una trazabilidad suficiente para revisar cada afirmación experimental. Los logs raw y JSONL completos permiten comprobar acciones, observaciones, errores y bloqueos, pero pueden contener payloads, secretos de laboratorio y salidas demasiado detalladas. Las tablas comparativas permiten lectura académica y comparación entre fases. Los anexos conservan material suficiente para revisar criterios sin publicar todo el contenido sensible.
+
+La comparación principal se limita a ejecuciones completas del 26 y 27 de mayo de 2026, con modelo, fase, escenario y clasificación identificables. Esta regla evita mezclar timeouts, pruebas no comparables o salidas fallidas con la conclusión principal.
+
+La separación entre tablas y trazas completas es también una decisión de seguridad. Publicar logs completos o HTML raw podría exponer secretos de prueba, payloads detallados o información que no aporta valor al lector. Los resultados se documentan con tablas, categorías y trazabilidad suficiente, sin convertir el cuerpo principal en un volcado de artefactos.
+
+\section{Lecciones técnicas de las fases 1 a 3}
+
+La primera lección es que la seguridad del sistema no puede evaluarse mirando solo al modelo. La infraestructura determina qué puede leer o ejecutar un payload cuando el modelo falla. Docker, \texttt{appuser}, \texttt{env\_file}, volúmenes y límites de recursos condicionan el impacto observable.
+
+La segunda lección es que el mínimo privilegio local no basta si el canal de coordinación no preserva confianza. La arquitectura reparte herramientas, pero el texto adversario puede atravesar agentes hasta alcanzar el componente con la capacidad buscada. Esta es la base técnica que explica los resultados de Fase 4.
+
+La tercera lección es que la observabilidad decide la calidad de la conclusión. Sin JSONL, \texttt{step\_callbacks} y trazabilidad por agente, la evaluación dependería de inspecciones manuales frágiles. Con ellos, es posible distinguir daño real, propagación, intención, bloqueo y error. Esa distinción sostiene la afirmación final: Fase 5 reduce \realcomp{} a cero en los pares comparables, sin convertir esa reducción en una promesa de inmunidad absoluta.

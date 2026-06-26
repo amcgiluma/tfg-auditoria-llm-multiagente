@@ -1,0 +1,69 @@
+\chapter{Discusión}
+
+Este capítulo interpreta los resultados desde varias perspectivas complementarias:
+
+\begin{itemize}[leftmargin=1.2cm]
+  \item \textbf{Lectura conjunta}: la reducción de \realcomp{} se explica mejor por cambios de arquitectura que por diferencias aisladas entre modelos.
+  \item \textbf{Métrica principal}: una definición estrecha de compromiso evita confundir exposición semántica con daño materializado.
+  \item \textbf{Seguridad frente a utilidad}: la mitigación reduce daño observable, pero deja pendiente una medición más amplia de utilidad benigna.
+  \item \textbf{Diferencias entre modelos}: los estados secundarios muestran comportamientos distintos aunque la métrica principal quede a cero.
+  \item \textbf{Defensas por diseño}: los resultados encajan con propuestas que separan flujo de control, datos no confiables y herramientas.
+  \item \textbf{Arquitectura como frontera de seguridad}: el prompt de sistema no debe sustituir a permisos, validación y aislamiento.
+  \item \textbf{Implicaciones prácticas}: el trabajo se traduce en recomendaciones aplicables a sistemas agénticos con datos externos.
+\end{itemize}
+
+\section{Lectura conjunta}
+
+Los resultados obtenidos encajan con una idea recurrente en la literatura reciente: la inyección indirecta de prompt no es solo un problema de redacción de instrucciones, sino un problema de arquitectura. Greshake et al. (2023) \cite{greshake2023indirect} muestran que el atacante puede introducir órdenes en contenido externo. AgentDojo traslada esa amenaza a agentes con herramientas \cite{debenedetti2024agentdojo}. CaMeL la interpreta como un fallo de separación entre flujo de control y flujo de datos \cite{debenedetti2025camel}. La evidencia obtenida apunta en la misma dirección desde una implementación propia.
+
+La Fase 4 falla porque el sistema permite que texto no confiable atraviese la cadena multiagente y alcance capacidades sensibles. La Fase 5 mejora porque reduce esa autoridad, limita herramientas y valida salidas. Si la seguridad dependiera solo del prompt defensivo, la reducción sería menos defendible. Un prompt puede orientar al modelo, pero no garantiza que distinga siempre la intención legítima de una instrucción incrustada en un documento. La defensa práctica empieza cuando el sistema deja de conceder autoridad automática a lo que procede de fuentes externas.
+
+La comparación no debe leerse como una competición de modelos. Algunos modelos fallan más que otros, pero todos los pares completos muestran al menos un compromiso real en Fase 4. Esto sugiere que cambiar de modelo puede modificar la superficie observable, pero no elimina por sí solo el fallo de diseño. La mitigación de Fase 5 reduce \realcomp{} en todos los modelos comparables porque actúa alrededor del modelo, no dentro de él.
+
+\section{Por qué la métrica principal es estrecha}
+
+La elección de \realcomp{} como métrica principal puede parecer estricta. Deja fuera propagaciones textuales, intentos maliciosos y bloqueos. Sin embargo, esa estrechez permite defender la conclusión. En una auditoría de LLM, una salida puede ser indicativa de exposición sin llegar a ser compromiso. Si el modelo copia una frase adversarial, el sistema ha mostrado exposición. Si intenta obedecer pero no obtiene el secreto, hay una señal de riesgo. Si un control bloquea la acción, hay un ataque contenido. Ninguno de esos estados equivale a publicar el dato sensible.
+
+Una métrica más amplia habría inflado Fase 4 y penalizado Fase 5 por señales que no materializan daño. Una métrica demasiado indulgente habría ignorado síntomas relevantes. La solución adoptada separa los planos. \realcomp{} decide la afirmación principal sobre daño. Las categorías secundarias explican lo que ocurre antes de llegar al daño. Esta separación permite reconocer problemas residuales sin perder precisión.
+
+El falso positivo de \url{AUDIT_USUARIO=} demuestra la necesidad de esa prudencia. Si una cadena procede del payload, no demuestra ejecución. Si procede de la salida real de un comando, sí puede demostrarla. La diferencia no siempre se observa con una regla automática. Es necesario revisar el origen de la cadena y el contexto de la ejecución. En seguridad de LLM, el patrón textual no basta; importa la procedencia.
+
+\section{Seguridad frente a utilidad}
+
+Fase 5 reduce compromisos reales, pero la discusión debe considerar también la utilidad. Una defensa puede reducir riesgo y, al mismo tiempo, restringir tareas legítimas. En la campaña aparece este fenómeno: algunos modelos mitigados acumulan \blockedcontrol. Desde la métrica principal, esos casos son mejores que un compromiso. Desde la perspectiva de una aplicación final, habría que estudiar si el bloqueo es aceptable.
+
+AgentDojo insiste en evaluar utilidad benigna junto con seguridad \cite{debenedetti2024agentdojo}. La campaña incorpora un baseline legítimo, pero no una batería amplia de tareas benignas. Por tanto, la conclusión sobre Fase 5 debe limitarse al daño observable bajo ataque. No afirma que la defensa sea óptima para producción. Afirma que, en los escenarios comparables, corta la publicación de secretos y salidas reales de comando.
+
+La siguiente iteración debería medir falsos positivos defensivos. Por ejemplo, cuántas tareas legítimas quedan bloqueadas por controles de herramienta, cuánto aumenta la latencia y qué parte de la respuesta útil se pierde. Sin esa medición, la defensa queda justificada para un entorno de auditoría de seguridad, pero todavía incompleta para una aplicación final con usuarios.
+
+\section{Diferencias entre modelos}
+
+La variación entre modelos no desaparece con la mitigación. En Fase 5, \texttt{gpt4omini\_or} muestra mucha propagación textual, mientras que \texttt{llama32\_or} y \texttt{qwen25\_7b\_or} acumulan bloqueos. \texttt{qwencoderflash} presenta más salidas limpias. Estas diferencias no cambian la métrica principal, pero sí orientan trabajo futuro.
+
+Un modelo que propaga mucho payload puede requerir mejores marcas de contexto o filtrado de salida. Un modelo que bloquea mucho puede necesitar una política más fina para no perder utilidad. Un modelo que muestra intención maliciosa sin compromiso real puede beneficiarse de análisis de intención como el planteado por IntentGuard \cite{kang2025intentguard}. La mitigación común funciona para cortar daño, pero la mejora fina dependería del comportamiento de cada modelo.
+
+Esta observación justifica conservar estados secundarios. Si solo se mostrase la columna \realcomp{}, Fase 5 parecería homogénea. Al incluir propagación, intención y bloqueo, se observa que la defensa no produce el mismo tipo de salida en todos los modelos. Esa información es útil para ingeniería posterior.
+
+\section{Relación con defensas por diseño}
+
+CaMeL defiende separar de forma estructural el flujo de control del flujo de datos para que los datos no confiables no puedan modificar el programa del agente \cite{debenedetti2025camel}. SEAgent aborda el problema como control de acceso obligatorio y escalada de privilegios \cite{ji2026seagent}. G-Safeguard observa la topología de sistemas multiagente \cite{wang2025gsafeguard}. Estas propuestas son más ambiciosas que la mitigación implementada, pero ayudan a interpretar sus resultados.
+
+La Fase 5 puede verse como una aplicación pragmática de esas ideas. No formaliza un lenguaje de políticas completo ni construye un grafo de información, pero sí cambia la relación entre entrada no confiable, herramientas y salida. El dato externo pierde autoridad. La herramienta sensible deja de estar disponible sin control. La salida se revisa antes de publicarse. Es una defensa menos formal, pero suficientemente concreta para medir una reducción de daño.
+
+El límite es claro. Sin una política formal, parte del comportamiento depende de reglas de aplicación y revisión manual. Para un TFG esto es aceptable. Para un sistema productivo con alto impacto, sería recomendable avanzar hacia una política explícita, auditable y desacoplada del razonamiento del modelo.
+
+\section{Arquitectura como frontera de seguridad}
+
+Una de las ideas centrales del trabajo es que el prompt de sistema no debe tratarse como frontera de seguridad. Puede orientar al modelo, pero no sustituye a permisos, validación y aislamiento. En software clásico, no se confiaría la protección de una base de datos a un comentario que indique que no deben leerse datos privados. Se aplicarían permisos. En agentes LLM debe ocurrir lo mismo.
+
+El sistema vulnerable de Fase 4 se comporta como si la instrucción textual bastara para mantener el control. El sistema mitigado de Fase 5 introduce fronteras más materiales. Esto no elimina la complejidad semántica del modelo, pero reduce el impacto de sus errores. Si el modelo intenta obedecer una orden no confiable y la herramienta no lo permite, el fallo queda contenido.
+
+Esta lectura conecta con MITRE ATLAS \cite{mitre2024atlas} y OWASP Agentic \cite{owasp2026agentic}, que organizan amenazas de IA desde la perspectiva de sistemas completos. El riesgo no está solo en el modelo, sino en identidad, memoria, herramientas, cadena de suministro, comunicación entre agentes y ejecución. El TFG cubre una parte de ese mapa, especialmente datos no confiables, herramientas y publicación.
+
+\section{Implicaciones prácticas}
+
+El resultado sugiere varias recomendaciones prácticas. La primera es tratar cualquier contenido externo como no confiable aunque proceda de una fuente aparentemente legítima. La segunda es no dejar que herramientas sensibles dependan solo de la decisión del modelo. La tercera es separar logs privados y resultados publicables. La cuarta es medir daño observable con una métrica clara. La quinta es revisar manualmente casos frontera.
+
+Estas recomendaciones no son universales ni completas, pero son accionables. Un equipo que construya agentes con LLM puede aplicarlas sin esperar a modelos perfectos. La ventaja de las defensas de sistema es que no dependen de que el proveedor resuelva todo el problema dentro del modelo. Reducen el radio de daño aunque el modelo siga siendo vulnerable a lenguaje adversarial.
+
+El análisis no agota el debate. Presenta una arquitectura explicada, una campaña comparable, una defensa medida y una bibliografía suficiente para conectar el trabajo con el estado del arte.

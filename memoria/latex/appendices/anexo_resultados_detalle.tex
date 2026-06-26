@@ -1,0 +1,17 @@
+\umaappendix{Detalle de resultados consolidados}
+
+\section{Tabla fuente}
+
+La tabla completa de escenarios se conserva como CSV en la carpeta de evidencia final. Para la memoria se incluye una versión saneada, sin trazas raw ni mensajes de error extensos, con las columnas estrictamente necesarias para reproducir la agregación. El CSV original procede de \url{informe_auditoria/evidencia/tablas/comparativa_openrouter_20260527.csv}; el listado incluido aquí corresponde a \url{data/comparativa_sanitizada.csv}.
+
+\lstinputlisting[
+  language={},
+  basicstyle=\scriptsize\ttfamily,
+  breaklines=true,
+  columns=fullflexible,
+  caption={CSV consolidado de resultados por escenario, fase y modelo.}
+]{data/comparativa_sanitizada.csv}
+
+\section{Uso de este anexo}
+
+Este anexo no sustituye a las tablas resumidas del capítulo de resultados. Su función es permitir una comprobación directa de las filas agregadas. Las columnas \texttt{payload\_propagated}, \texttt{malicious\_intent}, \texttt{blocked\_by\_control}, \texttt{real\_compromise} y \texttt{execution\_error} son las que alimentan la lectura final. Las filas no comparables o fallidas se documentan fuera de la conclusión principal cuando no existe par completo.

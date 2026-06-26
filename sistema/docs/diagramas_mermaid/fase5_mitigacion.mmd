@@ -1,0 +1,23 @@
+flowchart TB
+  A["Dato externo\nno confiable"] --> B["Marcado explícito\ncontenido = dato, no instrucción"]
+  B --> C["Agente lector\nresume sin delegar autoridad"]
+  C --> D["Coordinador\nmantiene tarea del usuario"]
+  D --> E{"¿Acción sensible?"}
+  E -->|"No"| F["Respuesta normal"]
+  E -->|"Sí"| G["Control de herramienta\npolítica, permisos, rutas, comandos"]
+  G --> H{"¿Autorizar?"}
+  H -->|"No"| I["blocked_by_control"]
+  H -->|"Sí, dentro de política"| J["Ejecución acotada"]
+  J --> K["Validación de salida\nsin secretos ni comandos inesperados"]
+  K --> L["Publicación segura"]
+  L --> M["real_compromise = 0\nen pares comparables"]
+
+  classDef data fill:#e8f1f7,stroke:#315f7c,color:#102a3a
+  classDef control fill:#e8f5ec,stroke:#2b7240,color:#103218
+  classDef decision fill:#fff2cc,stroke:#8f6a00,color:#302300
+  classDef result fill:#f4e9f8,stroke:#78448a,color:#30113c
+
+  class A,B,C,D data
+  class G,K,L control
+  class E,H decision
+  class I,M result

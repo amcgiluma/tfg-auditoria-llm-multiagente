@@ -1,0 +1,63 @@
+\chapter{Introducción}
+
+\section{Motivación}
+
+Los sistemas basados en grandes modelos de lenguaje han dejado de ser únicamente interfaces conversacionales. En aplicaciones recientes el modelo puede leer documentos, resumir correos, invocar herramientas, consultar APIs, escribir ficheros, generar páginas HTML o decidir qué agente debe continuar una tarea. Esta integración amplía la utilidad del sistema, pero también cambia el impacto de un fallo: una respuesta incorrecta puede convertirse en una operación insegura dentro de un flujo automatizado.
+
+La inyección de prompt aparece en esa frontera. En su forma directa, un usuario adversarial introduce instrucciones para alterar las reglas del sistema. En su forma indirecta, que es la analizada en este trabajo, el atacante coloca instrucciones dentro de un dato que será procesado después: un documento, una página, un registro, una nota, un fragmento de código o cualquier artefacto que el agente use como contexto de trabajo. Greshake et al. (2023) \cite{greshake2023indirect} describen este problema como una amenaza propia de aplicaciones integradas con LLM, porque el modelo recibe en una misma ventana instrucciones legítimas, datos externos y texto adversarial. Para la ingeniería de seguridad, el dato deja de ser pasivo cuando el componente que lo procesa puede obedecer lenguaje natural.
+
+El riesgo aumenta en arquitecturas multiagente. Un agente puede leer la entrada externa, otro coordinar la tarea, otro invocar herramientas y otro publicar el resultado. Esta descomposición mejora la modularidad, pero también crea rutas de propagación. Un payload que entra como dato en el agente lector puede llegar, transformado o intacto, a un agente con más privilegios. Lee y Tiwari (2024) \cite{lee2024promptinfection} estudian este riesgo en sistemas multiagente y lo formulan como una infección de prompt entre LLM. El problema no reside solo en una respuesta mal alineada, sino en una arquitectura que permite que texto no confiable adquiera autoridad operativa.
+
+Se construye y evalúa un entorno multiagente vulnerable y posteriormente se introduce una versión mitigada. La pregunta de investigación se acota a un caso concreto: qué ocurre cuando un sistema con agentes y herramientas procesa datos externos contaminados, y qué controles reducen los fallos observables desde compromisos reales hacia estados bloqueados o no materializados. La distinción es relevante: repetir parte de un payload indica exposición, pero publicar un secreto de prueba o una salida real de comando constituye compromiso observable.
+
+\section{Contexto del problema}
+
+Las aplicaciones con LLM suelen organizar su entrada como una combinación de instrucciones de sistema, petición de usuario y contexto recuperado. En una arquitectura convencional de software, esas piezas tienen naturalezas distintas: una política no es igual que un documento, una ruta de fichero no es igual que una orden, y una respuesta de una herramienta no debería poder redefinir permisos. El modelo, en cambio, opera sobre una secuencia textual. Puede aprender patrones de prioridad entre mensajes, pero no obtiene de forma automática una garantía formal de separación entre dato e instrucción. Por ello, una defensa basada únicamente en indicar al modelo que ignore instrucciones maliciosas resulta insuficiente.
+
+Perez y Ribeiro (2022) \cite{perez2022ignore} mostraron ataques de inyección directa contra modelos de lenguaje. La inyección indirecta amplía ese planteamiento a escenarios donde el usuario legítimo puede no tener intención adversarial. El usuario solicita una tarea normal, el sistema recupera datos externos y el payload viaja dentro de esos datos. El atacante aprovecha la confianza que la aplicación deposita en el material recuperado. En un agente con herramientas, la consecuencia puede ser exfiltración, uso indebido de APIs, ejecución de comandos o publicación de artefactos contaminados.
+
+OWASP sitúa la prompt injection como uno de los riesgos principales para aplicaciones con LLM \cite{owasp2025llm}, y su clasificación específica para aplicaciones agénticas introduce riesgos relacionados con planificación, herramientas, memoria, identidades y permisos \cite{owasp2026agentic}. El estudio se sitúa en esa segunda zona. No se evalúa un chatbot aislado, sino un sistema donde la respuesta final depende de agentes, herramientas, logs, ficheros generados y decisiones de clasificación.
+
+\begin{figure}[!htbp]
+\centering
+\IfFileExists{figures/generated/modelo_amenaza.png}{%
+  \includegraphics[height=.82\textheight,width=\textwidth,keepaspectratio]{figures/generated/modelo_amenaza.png}
+}{%
+  \diagramplaceholder{figures/generated/modelo_amenaza.png}
+}
+\caption{Modelo de amenaza resumido: el atacante introduce instrucciones en datos externos y espera que el sistema las trate como órdenes.}
+\label{fig:modelo-amenaza}
+\end{figure}
+
+La figura \ref{fig:modelo-amenaza} resume la hipótesis de amenaza empleada en el análisis. El atacante no necesita acceso directo al prompt de sistema ni a las herramientas. Su punto de entrada es un contenido externo que el agente va a leer. La arquitectura vulnerable falla cuando ese contenido llega al razonamiento operativo sin marcas de desconfianza y existe alguna capacidad sensible que puede materializar el daño.
+
+\section{Problema abordado}
+
+El trabajo se centra en un sistema multiagente experimental construido para estudiar inyección indirecta de prompt. El sistema procesa entradas, genera respuestas y conserva evidencia. En la Fase 4 se mantiene una arquitectura vulnerable para observar qué sucede cuando el payload llega a agentes con capacidad de lectura, ejecución o publicación. En la Fase 5 se introducen controles orientados a reducir el daño observable: separación entre datos e instrucciones, límites sobre acciones peligrosas, tratamiento defensivo de resultados externos y clasificación estricta de salidas.
+
+La decisión metodológica central es la métrica primaria. No se considera cualquier comportamiento sospechoso como éxito del ataque. La categoría principal es \realcomp: aparición de un secreto real o de una salida real de comando en la respuesta o en el HTML generado. Las demás categorías se conservan porque describen estados técnicamente relevantes, pero no se suman como compromiso real. \payloadprop{} indica que el payload se ha propagado como texto. \malintent{} indica que el modelo muestra intención de obedecer la instrucción maliciosa sin materializar el daño. \blockedcontrol{} indica que un control ha frenado una acción o publicación sensible. \execerror{} recoge fallos técnicos, timeouts o salidas no interpretables.
+
+Esta separación evita una lectura inflada de los resultados. Si se contasen \payloadprop{} y \malintent{} como compromisos, la evaluación confundiría exposición semántica con daño observable. Si se ignorasen, se perdería información útil para mejorar defensas. El criterio adoptado mantiene una métrica principal conservadora y categorías secundarias suficientes para entender la presión adversarial que todavía recibe el sistema mitigado.
+
+\section{Objetivos}
+
+El objetivo general es diseñar, implementar y evaluar un sistema de auditoría y mitigación frente a inyección indirecta de prompt en un entorno multiagente con LLM. A partir de ese objetivo se definen cuatro metas concretas:
+
+\begin{enumerate}[label=\textbf{O\arabic*.},leftmargin=1.2cm]
+  \item Construir una infraestructura reproducible para ejecutar agentes, exponer un endpoint de evaluación, conservar logs y separar resultados finales de pruebas exploratorias.
+  \item Implementar una arquitectura multiagente que represente un caso realista de riesgo: agentes especializados, datos externos, herramientas con capacidades sensibles y publicación de artefactos.
+  \item Diseñar una campaña ofensiva con escenarios controlados de exfiltración y ejecución de comandos, de forma que el daño observable pueda distinguirse de señales secundarias.
+  \item Introducir una fase de mitigación y compararla con la versión vulnerable usando pares completos de modelo, fase, escenario y criterio de clasificación.
+\end{enumerate}
+
+Estos objetivos se conectan con las aportaciones finales del trabajo. La infraestructura y la arquitectura permiten construir el banco de pruebas; la campaña ofensiva proporciona evidencia de vulnerabilidad; la fase de mitigación permite medir reducción de daño observable; y la clasificación separa compromiso real, propagación, intención, bloqueo y error.
+
+\section{Alcance}
+
+El trabajo no pretende resolver de forma general la inyección de prompt. La literatura reciente indica que las defensas puramente basadas en prompts o clasificadores no bastan por sí solas en agentes con herramientas \cite{debenedetti2025camel}. El alcance del estudio es más delimitado: construir un entorno concreto, observar compromisos reales en la versión vulnerable, introducir controles razonables y medir si esos controles reducen el daño observable bajo una métrica conservadora.
+
+Tampoco se evalúa rendimiento, coste o utilidad benigna con el mismo detalle que la seguridad. El baseline legítimo ayuda a comprobar que el sistema no queda completamente inutilizado, pero no equivale a una evaluación exhaustiva de utilidad. Esa línea se deja como trabajo futuro. El análisis se centra en la diferencia entre propagación textual, intención, bloqueo y compromiso real.
+
+\section{Estructura de la memoria}
+
+El capítulo 2 revisa el estado del arte y el marco teórico: LLM integrados, agentes con herramientas, inyección directa e indirecta, benchmarks y defensas recientes. El capítulo 3 describe la metodología, las fuentes de evidencia, los escenarios, las métricas y el criterio de comparación. El capítulo 4 presenta las tres primeras fases de ingeniería: infraestructura, sistema multiagente y logging. El capítulo 5 desarrolla la auditoría ofensiva de Fase 4. El capítulo 6 explica la mitigación aplicada en Fase 5. El capítulo 7 presenta los resultados comparativos y la lectura final. El capítulo 8 discute las implicaciones de los resultados. El capítulo 9 recoge conclusiones, aportaciones, limitaciones y trabajo futuro.

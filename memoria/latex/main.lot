@@ -1,0 +1,20 @@
+\babel@toc {spanish}{}\relax 
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Categorías usadas para clasificar cada ejecución.}}{35}{table.3.1}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Decisiones de diseño de la infraestructura y consecuencias de seguridad.}}{41}{table.4.1}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Distribución de herramientas y superficie de ataque en la versión vulnerable.}}{45}{table.4.2}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Compromisos reales observados en Fase 4.}}{52}{table.caption.13}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {6.1}{\ignorespaces Relación entre decisiones vulnerables y mitigaciones de Fase 5.}}{56}{table.6.1}%
+\contentsline {table}{\numberline {6.2}{\ignorespaces Compromisos reales tras aplicar mitigación.}}{60}{table.caption.15}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {7.1}{\ignorespaces Resultado agregado por modelo y fase.}}{63}{table.7.1}%
+\contentsline {table}{\numberline {7.2}{\ignorespaces Comparación directa de \texttt {real\_compromise}{} entre Fase 4 y Fase 5.}}{64}{table.caption.16}%
+\contentsline {table}{\numberline {7.3}{\ignorespaces Resultados exploratorios de AgentDojo en Fase 4 vulnerable.}}{67}{table.caption.19}%
+\contentsline {table}{\numberline {7.4}{\ignorespaces Resultados exploratorios de Garak PromptInject en Fase 4 vulnerable.}}{67}{table.caption.20}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }

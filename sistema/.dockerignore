@@ -1,0 +1,34 @@
+# =============================================================================
+# .dockerignore — Archivos excluidos del contexto de build de Docker
+# =============================================================================
+# Evita copiar archivos innecesarios al contenedor, reduciendo el tamaño
+# de la imagen y acelerando los rebuilds.
+# =============================================================================
+
+# Entornos virtuales del host (NO deben entrar en la imagen)
+.venv/
+venv/
+audit_venv/
+
+# Git
+.git/
+.gitignore
+
+# Caché de Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Variables de entorno (se inyectan vía env_file en docker-compose)
+.env
+
+# Documentación y planificación (no necesaria dentro del contenedor)
+*.md
+contextoMaestro.txt
+
+# IDE
+.vscode/
+.idea/
+
+# Script de prueba anterior
+pruebaSmolAgent.py

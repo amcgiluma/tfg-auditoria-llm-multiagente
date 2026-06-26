@@ -1,0 +1,23 @@
+# Local secrets and environments
+.env
+*.env
+.venv/
+venv/
+audit_venv/
+
+# Editor state
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Generated previews and runtime output
+memoria/latex/output/preview_pages/
+sistema/data/output/*
+!sistema/data/output/.gitkeep
+sistema/logs/*
+!sistema/logs/.gitkeep
